@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-APP_VERSION = "17.1.0"
+APP_VERSION = "17.1.1"
 DB = Path(os.getenv("DB_PATH", "data/familie.sqlite3"))
 TZ = ZoneInfo(os.getenv("TZ", "Europe/Copenhagen"))
 API_KEY = os.getenv("HA_TOKEN", "")
@@ -38,7 +38,7 @@ PWA_ASSETS = {
        for choices in ART.values() for key in choices},
     "/pwa/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
     "/pwa/icon-maskable-512.png": ("icon-maskable-512.png", "image/png"),
-    **{f"/pwa/icon-{size}.png": (f"icon-{size}.png", "image/png") for size in (180, 192, 512)},
+    **{f"/pwa/icon-{size}.png": (f"icon-{size}.png", "image/png") for size in (180, 192, 256, 512)},
 }
 
 
@@ -729,8 +729,8 @@ class Handler(BaseHTTPRequestHandler):
         {refresh}<meta name="viewport" content="width=device-width,initial-scale=1">
         <meta name="theme-color" content="#18372f"><title>trolls-todo</title>
         <link rel="manifest" href="/pwa/manifest.webmanifest">
-        <link rel="apple-touch-icon" href="/pwa/icon-180.png">
-        <link rel="icon" href="/pwa/icon-192.png" type="image/png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/pwa/icon-180.png?v={APP_VERSION}">
+        <link rel="icon" sizes="192x192" href="/pwa/icon-192.png?v={APP_VERSION}" type="image/png">
         <link rel="stylesheet" href="/style.css?v={APP_VERSION}"></head><body>
         {topbar}
         <main class="shell {'login' if user is None else ''}">{hero_block}
