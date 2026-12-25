@@ -18,8 +18,9 @@ class TrollArtworkTests(unittest.TestCase):
                 self.assertEqual(content[8:12], b"WEBP")
                 self.assertEqual(content[12:16], b"VP8X")
                 self.assertTrue(content[20] & 0x10, "Alpha flag required")
-                self.assertEqual(content[24:27], bytes([127, 0, 0]))
-                self.assertEqual(content[27:30], bytes([127, 0, 0]))
+                # The dashboard artwork was upgraded to 256 × 256 pixels.
+                self.assertEqual(int.from_bytes(content[24:27], 'little') + 1, 256)
+                self.assertEqual(int.from_bytes(content[27:30], 'little') + 1, 256)
                 self.assertIn(f"/pwa/art/{name}.webp", app.PWA_ASSETS)
 
 

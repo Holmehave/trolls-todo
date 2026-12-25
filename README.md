@@ -10,7 +10,7 @@ A self-hosted family chore and reward app with a playful troll theme and Home As
 - Earn coins, redeem rewards and approve completed chores.
 - Install the progressive web app (PWA) on phones and tablets.
 - Run locally with Docker and connect through a REST API.
-- Display interactive family dashboards in Home Assistant.
+- Display interactive family dashboards in Home Assistant, with optional per-child calendars and visual card configuration.
 - Choose one shared language in the parent settings. English is the default for new installations.
 
 ## Docker installation
@@ -37,7 +37,7 @@ The integration exposes coins, chores and rewards. Interactive child and family 
 
 Existing integration identifiers and card types remain unchanged for compatibility.
 
-See the [Home Assistant dashboard setup guide](docs/home-assistant-dashboard.md) for copy-and-paste YAML examples, touchscreen setup and troubleshooting.
+See the [Home Assistant dashboard setup guide](docs/home-assistant-dashboard.md) for visual configuration, optional YAML examples, touchscreen setup and troubleshooting.
 
 ## REST API
 
@@ -54,4 +54,4 @@ Never commit environment files, credentials, databases, backups or private certi
 
 ## Development status
 
-Version 17.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.5.9 supports both languages. Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.
+Version 17.1.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.6.0 supports both languages. Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.

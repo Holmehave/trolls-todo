@@ -21,7 +21,7 @@ Ikonerne er små transparente WebP-billeder til både appens ikonvælger og Home
 - Tommeltot vises også på opgaver, der afventer forældregodkendelse, men er deaktiveret indtil godkendelsen.
 - Opgaver bliver i et selvstændigt touch-venligt område med lodret scroll og bevaret position ved opdatering.
 - Kortene holder sig inden for visningshøjden, og belønningskarrusellen forbliver nederst.
-- Bevarer Fluvy, one-tap-markering, forældregodkendelse, belønningsswipe og fejringsanimationer.
+- Bevarer tema-understøttelse, one-tap-markering, forældregodkendelse, belønningsswipe og fejringsanimationer.
 
 ## Installation
 

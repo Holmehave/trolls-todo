@@ -11,4 +11,4 @@ Appen annoncerer begge billeder gennem `GET /api/v1/overview` i feltet `action_i
 
 **Adfærd:** Begge knapper kræver kun ét tryk, uden adgangskoder eller ekstra dialoger. Opgaver følger fortsat deres **Kræv forældregodkendelse**-indstilling i Familieopgaver. En belønning oprettes som **Afventer forældregodkendelse**, og coins trækkes **først**, når en forælder godkender anmodningen i Familieopgaver-appen. Afvisning trækker ingen coins.
 
-**Design:** Begge billedknapper får deres baggrund, kant og radius fra Fluvys designvariabler. Ikonerne er originalt troldeinspireret PNG-illustrationer med gennemsigtig baggrund, der kan vedligeholdes i appens `pwa`-mappe. Dashboardet skal ikke ændres; ressourcens versionering varetages af integrationen.
+**Design:** Begge billedknapper får deres baggrund, kant og radius fra Home Assistants standard-temavariabler. Ikonerne er originalt troldeinspireret PNG-illustrationer med gennemsigtig baggrund, der kan vedligeholdes i appens `pwa`-mappe. Dashboardet skal ikke ændres; ressourcens versionering varetages af integrationen.

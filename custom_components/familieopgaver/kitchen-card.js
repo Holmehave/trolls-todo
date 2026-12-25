@@ -1,25 +1,25 @@
-const FO_EN = {"Godt klaret!":"Well done!","Ønske sendt!":"Request sent!","Belønning godkendt!":"Reward approved!","Indlæser…":"Loading…","Barnet blev ikke fundet. Angiv child_name eller child_id i kortets YAML.":"Child not found. Specify child_name or child_id in the card YAML.","Dagens opgaver":"Today's tasks","Ingen opgaver i dag.":"No tasks today.","Udført":"Completed","Afventer forældregodkendelse":"Awaiting parent approval","Indløs belønninger":"Redeem rewards","Ingen belønninger tilgængelige.":"No rewards available.","Indløs":"Redeem","Belønning ":"Reward "," af ":" of "};
+const FO_EN = {"Godt klaret!":"Well done!","Ønske sendt!":"Request sent!","Belønning godkendt!":"Reward approved!","Indlæser…":"Loading…","Barnet blev ikke fundet. Vælg et barn i kortets redigering.":"Child not found. Select a child in the card editor.","Dagens opgaver":"Today's tasks","Ingen opgaver i dag.":"No tasks today.","Udført":"Completed","Afventer forældregodkendelse":"Awaiting parent approval","Indløs belønninger":"Redeem rewards","Ingen belønninger tilgængelige.":"No rewards available.","Indløs":"Redeem","Belønning ":"Reward "," af ":" of "};
+Object.assign(FO_EN, {"Kalender i dag":"Today's calendar","Næste begivenhed":"Next event","Ingen begivenheder i dag.":"No events today.","Ingen kommende begivenheder fundet.":"No upcoming events found.","Kalenderen kunne ikke hentes.":"Calendar unavailable.","Hele dagen":"All day","Kalender indlæses…":"Loading calendar…","Barn":"Child","Vælg mindst ét barn.":"Select at least one child."});
 const foTr = (data, text) => data?.language === 'en' ? (FO_EN[text] || text) : text;
 /* Familieopgaver child cards: only children act from Home Assistant.
  * Parents review pending chores in the original Familieopgaver app.
  */
 const FO_STYLE = `
-/* Fluvy's palette, card and state tokens inherit through the shadow root.
-   Home Assistant variables are the safe fallback when Fluvy is not selected. */
+/* Inherit the active Home Assistant theme. */
 :host{
   display:block;
   box-sizing:border-box;
   height:100%;
   min-width:0;
-  font-size:clamp(14.4px,.96vw,18.4px);
-  color:var(--fluvy-text,var(--primary-text-color));
+  font-size:calc(clamp(14.4px,.96vw,18.4px) * var(--fo-text-scale,1));
+  color:var(--primary-text-color);
   font-family:var(--paper-font-body1_-_font-family,inherit);
-  --fo-surface:var(--fluvy-card,var(--ha-card-background,var(--card-background-color)));
-  --fo-line:var(--fluvy-edge,var(--fluvy-border,var(--divider-color)));
-  --fo-quiet:var(--fluvy-inset,var(--secondary-background-color,var(--card-background-color)));
-  --fo-accent:var(--fluvy-accent,var(--primary-color));
-  --fo-accent-fill:var(--fluvy-accent-fill,var(--primary-color));
-  --fo-accent-on:var(--fluvy-accent-on-fill,var(--text-primary-color,#fff));
+  --fo-surface:var(--ha-card-background,var(--card-background-color,var(--primary-background-color)));
+  --fo-line:var(--ha-card-border-color,var(--divider-color));
+  --fo-quiet:var(--secondary-background-color,var(--card-background-color));
+  --fo-accent:var(--primary-color);
+  --fo-accent-fill:var(--primary-color);
+  --fo-accent-on:var(--text-primary-color,#fff);
 }
 ha-card{
   position:relative;
@@ -32,16 +32,23 @@ ha-card{
   padding:clamp(14px,1.3vw,24px);
   color:inherit;
   background:var(--fo-surface);
-  border:1px solid var(--fo-line);
-  border-radius:var(--fluvy-radius-card,var(--ha-card-border-radius,20px));
+  border:var(--ha-card-border-width,1px) solid var(--fo-line);
+  border-radius:var(--ha-card-border-radius,20px);
   box-shadow:var(--ha-card-box-shadow,none);
 }
-h2{font-size:clamp(22.4px,1.6vw,30.4px);font-weight:750;margin:0;line-height:1.13}
-h3{margin:20px 0 10px;font-size:clamp(16.8px,1.12vw,21.6px);font-weight:700}
+h2{font-size:calc(clamp(22.4px,1.6vw,30.4px) * var(--fo-text-scale,1));font-weight:750;margin:0;line-height:1.13}
+h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text-scale,1));font-weight:700}
 .identity{display:flex;align-items:center;gap:16px;min-width:0}
 .avatar{width:clamp(76px,5.2vw,102px);height:clamp(76px,5.2vw,102px);flex-shrink:0;object-fit:contain;border-radius:50%;background:transparent;border:0}
-.avatar-fallback{display:grid;place-items:center;font-size:2rem;font-weight:700;background:var(--fo-quiet);border:1px solid var(--fo-line)}
+.avatar-fallback{display:grid;place-items:center;font-size:calc(2rem * var(--fo-text-scale,1));font-weight:700;background:var(--fo-quiet);border:1px solid var(--fo-line)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:100px;flex-wrap:wrap}
+[hidden]{display:none!important}
+.calendar-section{flex:0 1 auto;min-height:0;max-height:30%;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin}
+.calendar-section h3{margin:12px 0 6px}
+.calendar-row{padding:5px 0;border-bottom:1px solid var(--fo-line)}
+.calendar-row:last-child{border-bottom:0}
+.calendar-time{color:var(--secondary-text-color);font-size:.85em}
+.calendar-message{margin:4px 0;color:var(--secondary-text-color)}
 .tasks-section{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
 .tasks-section h3{flex-shrink:0}
 .tasks-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
@@ -54,15 +61,15 @@ h3{margin:20px 0 10px;font-size:clamp(16.8px,1.12vw,21.6px);font-weight:700}
 .task-info{flex:1;min-width:0;overflow-wrap:anywhere}
 .task-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .task-heading .entry-title{flex:1;min-width:0}
-.task-reward{flex-shrink:0;white-space:nowrap;font-size:clamp(14.4px,.96vw,18.4px);font-weight:650;color:var(--fo-accent)}
-.task-comment{margin:5px 0 0 0;padding:0;border:0;background:transparent;color:var(--fluvy-muted,var(--secondary-text-color));
+.task-reward{flex-shrink:0;white-space:nowrap;font-size:calc(clamp(14.4px,.96vw,18.4px) * var(--fo-text-scale,1));font-weight:650;color:var(--fo-accent)}
+.task-comment{margin:5px 0 0 0;padding:0;border:0;background:transparent;color:var(--secondary-text-color);
   min-height:30px;min-width:0;width:100%;display:flex;align-items:center;gap:4px;
-  cursor:pointer;text-align:left;font:inherit;font-size:clamp(12.8px,.84vw,16px);font-weight:400}
+  cursor:pointer;text-align:left;font:inherit;font-size:calc(clamp(12.8px,.84vw,16px) * var(--fo-text-scale,1));font-weight:400}
 .task-comment .comment-text{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task-comment.expanded .comment-text{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
-.task-comment .comment-chevron{flex-shrink:0;font-size:1.15rem;line-height:1}
+.task-comment .comment-chevron{flex-shrink:0;font-size:calc(1.15rem * var(--fo-text-scale,1));line-height:1}
 .task-action{margin-top:0}
-.task-item .pill{font-size:.8rem;margin-top:8px;white-space:nowrap}
+.task-item .pill{font-size:calc(.8rem * var(--fo-text-scale,1));margin-top:8px;white-space:nowrap}
 
 .rewards-section{flex:0 0 auto;min-height:0;margin-top:auto;padding-top:8px}
 .rewards-section h3{margin-top:12px}
@@ -82,18 +89,18 @@ h3{margin:20px 0 10px;font-size:clamp(16.8px,1.12vw,21.6px);font-weight:700}
 @media(prefers-reduced-motion:reduce){.reward-track{transition:none}}
 
 .item>div:first-child{min-width:0;overflow-wrap:anywhere}
-@media(min-width:700px) and (max-width:1450px){.top{align-items:flex-start}.coins{font-size:1.1rem}}
-.coins{font-weight:750;font-size:clamp(20px,1.36vw,25.6px);white-space:nowrap;color:var(--fo-accent)}
+@media(min-width:700px) and (max-width:1450px){.top{align-items:flex-start}.coins{font-size:calc(1.1rem * var(--fo-text-scale,1))}}
+.coins{font-weight:750;font-size:calc(clamp(20px,1.36vw,25.6px) * var(--fo-text-scale,1));white-space:nowrap;color:var(--fo-accent)}
 .item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--fo-line)}
 .item:last-child{border-bottom:0}
 .entry-title{display:flex;align-items:center;gap:12px;min-width:0}
 .entry-art{width:clamp(63px,4.5vw,81px);height:clamp(63px,4.5vw,81px);object-fit:contain;flex-shrink:0;background:transparent}
 .entry-title .name{min-width:0;overflow-wrap:anywhere}
-.name{font-weight:650;font-size:clamp(15.2px,1vw,19.2px);line-height:1.3}
-.meta{font-size:.94rem;color:var(--fluvy-muted,var(--secondary-text-color));margin-top:5px}
+.name{font-weight:650;font-size:calc(clamp(15.2px,1vw,19.2px) * var(--fo-text-scale,1));line-height:1.3}
+.meta{font-size:calc(.94rem * var(--fo-text-scale,1));color:var(--secondary-text-color);margin-top:5px}
 button{
-  border:1px solid var(--fluvy-accent-fill-border,var(--fo-accent));
-  border-radius:var(--fluvy-radius-control,var(--ha-button-border-radius,12px));
+  border:1px solid var(--fo-accent);
+  border-radius:var(--ha-button-border-radius,12px);
   background:var(--fo-accent-fill);
   color:var(--fo-accent-on);
   min-height:52px;
@@ -131,8 +138,8 @@ button{
 }
 .celebration-overlay img{max-width:min(80%,230px);max-height:42%;object-fit:contain;filter:drop-shadow(0 5px 8px #0003);animation:fo-celebrate-pop .6s cubic-bezier(.2,1.4,.4,1) both}
 .celebration-overlay.approved img{max-width:min(90%,290px);max-height:55%}
-.celebration-overlay strong{font-size:clamp(1.4rem,2vw,2rem);font-weight:800;text-align:center;color:var(--fluvy-text,var(--primary-text-color));text-shadow:0 2px 6px var(--fo-surface)}
-.celebration-stars{font-size:2rem;color:#e3aa42;animation:fo-celebrate-pop .75s both}
+.celebration-overlay strong{font-size:calc(clamp(1.4rem,2vw,2rem) * var(--fo-text-scale,1));font-weight:800;text-align:center;color:var(--primary-text-color);text-shadow:0 2px 6px var(--fo-surface)}
+.celebration-stars{font-size:calc(2rem * var(--fo-text-scale,1));color:#e3aa42;animation:fo-celebrate-pop .75s both}
 @keyframes fo-celebrate-pop{from{transform:translateY(25px) scale(.5);opacity:0}to{transform:none;opacity:1}}
 @keyframes fo-celebrate-fade{0%,75%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){
@@ -144,14 +151,14 @@ button:focus-visible,summary:focus-visible{
 }
 button:disabled{opacity:.42;cursor:default}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.note{font-size:clamp(14.4px,.96vw,18.4px);color:var(--fluvy-muted,var(--secondary-text-color))}
-.error{color:var(--fluvy-danger,var(--error-color,#b00020))}
+.note{font-size:calc(clamp(14.4px,.96vw,18.4px) * var(--fo-text-scale,1));color:var(--secondary-text-color)}
+.error{color:var(--error-color,#b00020)}
 details{max-width:100%}
 summary{cursor:pointer;color:var(--fo-accent)}
-.pill{font-size:.92rem;color:var(--fluvy-warning,var(--warning-color,var(--secondary-text-color)))}
+.pill{font-size:calc(.92rem * var(--fo-text-scale,1));color:var(--warning-color,var(--secondary-text-color))}
 @media (max-width:430px){
   .avatar{width:72px;height:72px}
-  h2{font-size:20.8px}
+  h2{font-size:calc(20.8px * var(--fo-text-scale,1))}
   ha-card{padding:16px}
   .item{flex-wrap:wrap}
   .item>button{margin-left:auto}
@@ -211,6 +218,124 @@ const foEntryTitle=(title,image)=>{
   row.append(foText("div",title,"name"));
   return row;
 };
+const FO_DISPLAY_KEYS=["show_avatar","show_coins","show_tasks","show_rewards","show_calendar"];
+const foFontScale=config=>Math.max(.7,Math.min(1.5,Number(config?.font_scale)||1));
+const foCalendarIds=config=>[...new Set((Array.isArray(config?.calendar_entities)?config.calendar_entities:[])
+  .filter(id=>typeof id==="string"&&/^calendar\.[a-z0-9_]+$/.test(id)))];
+const foCalendarMode=config=>config?.calendar_mode==="next"?"next":"today";
+const foChildConfigs=config=>(Array.isArray(config?.children)?config.children:[]).map(child=>{
+  const settings=typeof child==="string"?{child_name:child}:child;
+  if(!settings||typeof settings!=="object")return null;
+  const inherited={};
+  for(const key of ["entry_id","font_scale",...FO_DISPLAY_KEYS])if(config[key]!==undefined)inherited[key]=config[key];
+  return {...inherited,...settings};
+}).filter(Boolean);
+
+const foTimeZone=hass=>{
+  const tz=hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
+  try{new Intl.DateTimeFormat("en",{timeZone:tz});return tz;}catch{return "UTC";}
+};
+const FO_DATE_FORMATTERS=new Map();
+const foDateParts=(timestamp,tz)=>{
+  if(!FO_DATE_FORMATTERS.has(tz))FO_DATE_FORMATTERS.set(tz,new Intl.DateTimeFormat("en-GB",{
+    timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}));
+  return Object.fromEntries(FO_DATE_FORMATTERS.get(tz).formatToParts(new Date(timestamp)).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+};
+const foDateKey=(timestamp,tz)=>{const p=foDateParts(timestamp,tz);return p.year+"-"+p.month+"-"+p.day;};
+const foAddDays=(day,days)=>new Date(Date.parse(day+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
+// Convert a HA-local date / naive timestamp to an instant, without relying
+// on the kiosk's system timezone. Calculate each midnight independently (DST).
+const foTimestamp=(value,tz)=>{
+  if(typeof value!=="string")return NaN;
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if(!match)return Date.parse(value);
+  const [,y,m,d,h="0",min="0",sec="0"]=match;
+  const utc=Date.UTC(+y,+m-1,+d,+h,+min,+sec);
+  let t=utc;
+  for(let i=0;i<3;i++){
+    const p=foDateParts(t,tz);
+    const local=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+    if(local===utc)break;
+    t+=utc-local;
+  }
+  return t;
+};
+const foNormalizeCalendarEvent=(event,tz)=>{
+  const rawStart=event?.start?.dateTime??event?.start?.date??event?.start;
+  const rawEnd=event?.end?.dateTime??event?.end?.date??event?.end;
+  const allDay=typeof rawStart==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(rawStart);
+  const start=foTimestamp(rawStart,tz),end=foTimestamp(rawEnd,tz);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return null;
+  const title=String(event.summary||"");
+  return {id:JSON.stringify([event.uid||"",event.recurrence_id||"",start,end,title]),title,start,end,allDay};
+};
+const foCalendarStateKey=state=>{
+  const a=state?.attributes||{};
+  return [state?.state,a.message,a.start_time,a.end_time,a.all_day];
+};
+const foStateEvent=(state,tz)=>{
+  if(!state||["unavailable","unknown"].includes(state.state))return null;
+  const a=state.attributes||{};
+  if(!a.start_time||!a.end_time)return null;
+  return foNormalizeCalendarEvent({summary:a.message,
+    start:a.all_day?String(a.start_time).slice(0,10):a.start_time,
+    end:a.all_day?String(a.end_time).slice(0,10):a.end_time},tz);
+};
+const foSelectCalendarEvents=(events,mode,now,tz)=>{
+  const day=foDateKey(now,tz),start=foTimestamp(day,tz),end=foTimestamp(foAddDays(day,1),tz);
+  const visible=events.filter(e=>mode==="next"?e.start>=now:e.start<end&&e.end>start)
+    .sort((a,b)=>a.start-b.start||a.end-b.end||a.title.localeCompare(b.title));
+  return mode==="next"?visible.slice(0,1):visible;
+};
+const foCalendarLabel=(event,mode,tz,language,tr)=>{
+  const locale=language==="da"?"da-DK":"en-GB";
+  const date=new Intl.DateTimeFormat(locale,{timeZone:tz,weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  const time=new Intl.DateTimeFormat(locale,{timeZone:tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const prefix=mode==="next"?date.format(event.start)+" · ":"";
+  const startDay=foDateKey(event.start,tz),endDay=foDateKey(event.end,tz);
+  if(event.allDay)return prefix+tr("Hele dagen");
+  if(startDay!==endDay)return (mode==="next"?prefix:date.format(event.start)+" · ")+time.format(event.start)+" – "+date.format(event.end)+" · "+time.format(event.end);
+  return prefix+time.format(event.start)+" – "+time.format(event.end);
+};
+// Fetch only via the signed-in HA user's calendar API, never through the
+// trolls-todo server. Share requests from sibling cards on the same connection.
+const FO_CALENDAR_CACHE=new WeakMap();
+const foGetCalendar=(hass,id,mode,tz,now)=>{
+  let cache=FO_CALENDAR_CACHE.get(hass.connection);
+  if(!cache){cache=new Map();FO_CALENDAR_CACHE.set(hass.connection,cache);}
+  const state=hass.states?.[id],day=foDateKey(now,tz);
+  const key=JSON.stringify([id,mode,tz,day,foCalendarStateKey(state)]);
+  const cached=cache.get(key);
+  if(cached&&now-cached.at<60000)return cached.promise;
+  for(const [k,v] of cache)if(now-v.at>=60000)cache.delete(k);
+  const query=async(start,end)=>{
+    const params=new URLSearchParams({start:new Date(start).toISOString(),end:new Date(end).toISOString()});
+    const result=await hass.callApi("GET","calendars/"+encodeURIComponent(id)+"?"+params);
+    if(!Array.isArray(result))throw new Error("Invalid calendar response");
+    const events=result.map(event=>foNormalizeCalendarEvent(event,tz)).filter(Boolean);
+    const counts=new Map();
+    return events.map(event=>{const n=counts.get(event.id)||0;counts.set(event.id,n+1);return {...event,id:JSON.stringify([event.id,n])};});
+  };
+  const promise=(async()=>{
+    if(!state||["unavailable","unknown"].includes(state.state))throw new Error("Calendar unavailable");
+    if(mode==="today")return query(foTimestamp(day,tz),foTimestamp(foAddDays(day,1),tz));
+    // HA exposes the next event without a date-window restriction. If an event
+    // is in progress or the provider exposes no next event, search its events.
+    const hint=foStateEvent(state,tz);
+    if(hint&&hint.start>=now)return [hint];
+    let start=now;
+    for(const days of [30,365]){
+      const end=foTimestamp(foAddDays(day,days),tz);
+      const events=foSelectCalendarEvents(await query(start,end),"next",now,tz);
+      if(events.length)return events;
+      start=end;
+    }
+    return [];
+  })();
+  cache.set(key,{at:now,promise});
+  return promise;
+};
+
 class FamilieopgaverBaseCard extends HTMLElement {
   connectedCallback(){this._clockHour=foCurrentAppHour();this._clockTimer=setInterval(()=>{const hour=foCurrentAppHour();if(hour!==this._clockHour){this._clockHour=hour;this._render();}},1000);}
   disconnectedCallback(){clearInterval(this._clockTimer);}
@@ -328,6 +453,65 @@ const foKeyed=(parent,map,items,create,update)=>{
   });
 };
 class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
+  static getConfigElement(){return document.createElement("familieopgaver-card-editor");}
+  static getStubConfig(){return {type:"custom:familieopgaver-child-card"};}
+  setConfig(config){
+    this._calendarToken=(this._calendarToken||0)+1;this._calendarKey="";this._calendarPending=false;this._calendarResult=null;
+    super.setConfig(config);
+    this._setCalendarHass(this._hass);
+  }
+  set hass(value){
+    super.hass=value;
+    this._setCalendarHass(value);
+  }
+  _setCalendarHass(hass){
+    this._calendarHass=hass;
+    if(this.isConnected)this._refreshCalendar();
+  }
+  async _refreshCalendar(){
+    const hass=this._calendarHass,ids=foCalendarIds(this.config),mode=foCalendarMode(this.config);
+    const enabled=ids.length>0&&this.config?.show_calendar!==false;
+    if(!enabled||!hass){this._calendarKey="";this._calendarPending=false;this._calendarResult=null;this._renderCalendar();return;}
+    const tz=foTimeZone(hass),now=Date.now(),day=foDateKey(now,tz);
+    const key=JSON.stringify([ids,mode,tz,day,ids.map(id=>foCalendarStateKey(hass.states?.[id]))]);
+    if(this._calendarKey===key&&(this._calendarPending||now-(this._calendarFetched||0)<60000)){
+      this._renderCalendar();return;
+    }
+    const token=this._calendarToken=(this._calendarToken||0)+1;
+    if(this._calendarKey!==key&&this._calendarResult?.day!==day)this._calendarResult=null;
+    this._calendarKey=key;this._calendarPending=true;this._calendarFetched=now;
+    this._renderCalendar();
+    const results=await Promise.allSettled(ids.map(id=>foGetCalendar(hass,id,mode,tz,now)));
+    if(token!==this._calendarToken||this._calendarKey!==key||!this.isConnected)return;
+    this._calendarPending=false;
+    const events=results.flatMap((r,i)=>r.status==="fulfilled"?r.value.map(e=>({...e,id:JSON.stringify([ids[i],e.id])})):[]);
+    this._calendarResult={events,error:results.some(r=>r.status==="rejected"),mode,day};
+    this._renderCalendar();
+  }
+  _renderCalendar(){
+    const v=this._view;if(!v)return;
+    const visible=Boolean(this._chosen()&&foCalendarIds(this.config).length&&this.config?.show_calendar!==false);
+    if(v.calendar.hidden===visible)v.calendar.hidden=!visible;
+    if(!visible)return;
+    const mode=foCalendarMode(this.config),hass=this._calendarHass,tz=foTimeZone(hass),
+      language=this._data?.language||((hass?.language||"en").startsWith("da")?"da":"en"),
+      tr=t=>foTr({language},t),now=Date.now(),day=foDateKey(now,tz);
+    const result=this._calendarResult?.mode===mode&&this._calendarResult?.day===day?this._calendarResult:null;
+    const events=foSelectCalendarEvents(result?.events||[],mode,now,tz);
+    const signature=JSON.stringify([mode,language,tz,events,result?.error,Boolean(result)]);
+    if(signature===this._calendarSignature)return;
+    this._calendarSignature=signature;
+    foSetText(v.calendarTitle,tr(mode==="next"?"Næste begivenhed":"Kalender i dag"));
+    foKeyed(v.calendarList,v.calendarRows,events,()=>{
+      const row=foText("div","","calendar-row");
+      row.append(foText("div","","name"),foText("div","","calendar-time"));return row;
+    },(row,event)=>{
+      foSetText(row.firstChild,event.title);
+      foSetText(row.lastChild,foCalendarLabel(event,mode,tz,language,tr));
+    });
+    const status=result?.error?tr("Kalenderen kunne ikke hentes."):!result?tr("Kalender indlæses…"):events.length?"":tr(mode==="next"?"Ingen kommende begivenheder fundet.":"Ingen begivenheder i dag.");
+    foSetText(v.calendarMessage,status);v.calendarMessage.hidden=!status;
+  }
   _chosen(data=this._data){
     return (data?.children||[]).find(x=>this.config?.child_id
       ? Number(x.id)===Number(this.config.child_id)
@@ -362,8 +546,10 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
     list.addEventListener("scroll",arrows,{passive:true});
     const rewards=foText("section","","rewards-section"),rewardTitle=foText("h3",""),rewardEmpty=foText("p","","note"),carousel=foText("div","","reward-carousel"),viewport=foText("div","","reward-window"),track=foText("div","","reward-track"),dots=foText("div","","reward-indicators");
     viewport.append(track);carousel.append(viewport);rewards.append(rewardTitle,rewardEmpty,carousel,dots);
-    card.append(top,error,note,tasks,rewards);
-    this._view={card,identity,name,coins,error,note,tasks,taskTitle,list,empty,arrows,rewards,rewardTitle,rewardEmpty,carousel,viewport,track,dots,taskRows:new Map(),rewardRows:new Map(),dotRows:new Map()};
+    const calendar=foText("section","","calendar-section"),calendarTitle=foText("h3",""),calendarList=foText("div",""),calendarMessage=foText("p","","calendar-message");
+    calendar.hidden=true;calendar.append(calendarTitle,calendarList,calendarMessage);
+    card.append(top,error,note,calendar,tasks,rewards);
+    this._view={card,identity,name,coins,error,note,calendar,calendarTitle,calendarList,calendarMessage,calendarRows:new Map(),tasks,taskTitle,list,empty,arrows,rewards,rewardTitle,rewardEmpty,carousel,viewport,track,dots,taskRows:new Map(),rewardRows:new Map(),dotRows:new Map()};
     this._taskObserver=new ResizeObserver(arrows);this._taskObserver.observe(tasks);
     let start=null;
     viewport.addEventListener("pointerdown",e=>{start={x:e.clientX,y:e.clientY};});
@@ -379,8 +565,8 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
       }
     });
   }
-  connectedCallback(){super.connectedCallback();if(this._view)this._taskObserver?.observe(this._view.tasks);}
-  disconnectedCallback(){super.disconnectedCallback();this._taskObserver?.disconnect();}
+  connectedCallback(){super.connectedCallback();if(this._view)this._taskObserver?.observe(this._view.tasks);this._refreshCalendar();this._calendarTimer=setInterval(()=>this._refreshCalendar(),15000);}
+  disconnectedCallback(){super.disconnectedCallback();this._taskObserver?.disconnect();clearInterval(this._calendarTimer);this._calendarToken=(this._calendarToken||0)+1;this._calendarPending=false;this._calendarKey="";}
   _selectReward(index){
     const v=this._view,items=this._rewardItems||[];
     this._selectedIndex=Math.max(0,Math.min(items.length-1,index));
@@ -431,18 +617,21 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
   }
   _render(){
     if(!this._view)this._initView();
-    const m=this._model(),signature=JSON.stringify(m);
+    const m=this._model(),signature=JSON.stringify([m,this.config?.font_scale,this.config?.show_avatar,this.config?.show_coins,this.config?.show_tasks,this.config?.show_rewards]);
+    this._renderCalendar();
     if(signature===this._viewSignature)return;
     this._viewSignature=signature;
     const v=this._view,c=m.child;
     this._expandedComments??=new Set();
     foSetText(v.error,m.error);v.error.hidden=!m.error;
-    foSetText(v.note,!m.loaded?foTr(this._data,"Indlæser…"):foTr(this._data,"Barnet blev ikke fundet. Angiv child_name eller child_id i kortets YAML."));
-    v.note.hidden=Boolean(c);v.tasks.style.display=c?"":"none";v.rewards.style.display=c?"":"none";v.coins.hidden=!c;
+    foSetText(v.note,!m.loaded?foTr(this._data,"Indlæser…"):foTr(this._data,"Barnet blev ikke fundet. Vælg et barn i kortets redigering."));
+    this.style.setProperty("--fo-text-scale",String(foFontScale(this.config)));
+    v.note.hidden=Boolean(c);v.tasks.style.display=c&&this.config?.show_tasks!==false?"":"none";v.rewards.style.display=c&&this.config?.show_rewards!==false?"":"none";v.coins.hidden=!c||this.config?.show_coins===false;
     foSetText(v.name,c?.name||this.config?.child_name||"Barn");
-    const avatar=foImage(v.identity,"avatar",c?.avatar_image,"data:image/webp;base64,",c?c.name+"s avatar":"");
+    const showAvatar=this.config?.show_avatar!==false;
+    const avatar=foImage(v.identity,"avatar",showAvatar?c?.avatar_image:null,"data:image/webp;base64,",c?c.name+"s avatar":"");
     let fallback=v.identity.querySelector(".avatar-fallback");
-    if(c&&!avatar){if(!fallback){fallback=foText("div","","avatar avatar-fallback");v.identity.prepend(fallback);foAttr(fallback,"aria-hidden","true");}foSetText(fallback,c.name.slice(0,1).toUpperCase());}
+    if(c&&showAvatar&&!avatar){if(!fallback){fallback=foText("div","","avatar avatar-fallback");v.identity.prepend(fallback);foAttr(fallback,"aria-hidden","true");}foSetText(fallback,c.name.slice(0,1).toUpperCase());}
     else fallback?.remove();
     if(!c)return;
     foSetText(v.coins,"🪙 "+c.coins);
@@ -469,14 +658,17 @@ if(!customElements.get("familieopgaver-child-card"))
 /* One full-width responsive card owns the four child panels and reuses a
    single backend fetch. The inner cards keep their independent action UI. */
 class FamilieopgaverFamilyCard extends HTMLElement {
-  connectedCallback(){this._pollTimer=setInterval(()=>this._refresh(),15000);}
+  static getConfigElement(){return document.createElement("familieopgaver-card-editor");}
+  static getStubConfig(){return {type:"custom:familieopgaver-family-card",children:[]};}
+  connectedCallback(){this._pollTimer=setInterval(()=>this._refresh(),15000);if(this._hass)this._refresh();}
   disconnectedCallback(){clearInterval(this._pollTimer);}
   setConfig(config) {
     if(this._children && JSON.stringify(this.config)===JSON.stringify(config||{}))return;
     this.config=config || {};
-    this._data=null;this._loading=false;this._lastFetch=0;
+    this._generation=(this._generation||0)+1;this._data=null;this._loading=false;this._lastFetch=0;
     this._children=[];
     this._build();
+    if(this._hass)this._refresh();
   }
   _build() {
     if(!this.shadowRoot)this.attachShadow({mode:"open"});
@@ -487,43 +679,50 @@ class FamilieopgaverFamilyCard extends HTMLElement {
       .family-grid{
         box-sizing:border-box;
         display:grid;
-        grid-template-columns:repeat(4,minmax(0,1fr));
+        grid-template-columns:repeat(var(--fo-cols,4),minmax(0,1fr));
         align-items:stretch;
         gap:clamp(10px,1.1vw,22px);
         width:100%;
         height:calc(100dvh - 16px);
-        grid-template-rows:minmax(0,1fr);
+        grid-template-rows:repeat(var(--fo-rows,1),minmax(0,1fr));
         overflow:hidden;
         padding:clamp(6px,0.7vw,12px);
       }
       .family-grid>familieopgaver-child-card{min-width:0;min-height:0;height:100%}
       @media(max-width:1450px){
-        .family-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+        .family-grid{grid-template-columns:repeat(var(--fo-mid-cols,2),minmax(0,1fr));grid-template-rows:repeat(var(--fo-mid-rows,2),minmax(0,1fr))}
       }
       @media(max-width:680px){
-        .family-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));padding:4px;gap:8px}
+        .family-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(450px,auto);height:auto;overflow:visible;padding:4px;gap:8px}
       }
     `;
     this.shadowRoot.append(st);
     const grid=document.createElement("div");grid.className="family-grid";this.shadowRoot.append(grid);
-    const names=this.config.children || ["Gloria","Gabriel","Gavin","Garion"];
-    for(const name of names) {
+    const children=foChildConfigs(this.config);
+    const cols=Math.max(1,Math.min(4,children.length)),midCols=Math.min(2,cols);
+    grid.style.setProperty("--fo-cols",cols);grid.style.setProperty("--fo-rows",Math.max(1,Math.ceil(children.length/cols)));
+    grid.style.setProperty("--fo-mid-cols",midCols);grid.style.setProperty("--fo-mid-rows",Math.max(1,Math.ceil(children.length/midCols)));
+    if(!children.length){const empty=foText("ha-card",foTr({language:this._hass?.language?.startsWith("da")?"da":"en"},"Vælg mindst ét barn."));empty.style.padding="16px";grid.append(empty);}
+    for(const config of children) {
       const card=document.createElement("familieopgaver-child-card");
-      card.setConfig({child_name:name,...(this.config.entry_id?{entry_id:this.config.entry_id}:{})});
+      card.setConfig(config);card._setCalendarHass(this._hass);
       grid.append(card);this._children.push(card);
     }
   }
   set hass(value) {
     this._hass=value;
+    for(const child of this._children||[])child._setCalendarHass(value);
     if(!this._loading && (!this._data || Date.now()-this._lastFetch>10000))this._refresh();
   }
   async _refresh() {
     if(!this._hass || this._loading)return;
     this._loading=true;
+    const generation=this._generation;
     try {
       const data=await this._hass.connection.sendMessagePromise({
         type:"familieopgaver/data",...(this.config.entry_id?{entry_id:this.config.entry_id}:{})
       });
+      if(generation!==this._generation)return;
       this._data=data;this._lastFetch=Date.now();
       for(const child of this._children) {
         child._hass=this._hass;
@@ -533,19 +732,194 @@ class FamilieopgaverFamilyCard extends HTMLElement {
         child._render();
       }
     } catch(e) {
+      if(generation!==this._generation)return;
       for(const child of this._children){
         child._error="Kunne ikke hente data fra Familieopgaver.";
         child._render();
       }
-    } finally {this._loading=false;}
+    } finally {if(generation===this._generation)this._loading=false;}
   }
   getCardSize(){return 6;}
 }
 if(!customElements.get("familieopgaver-family-card"))
   customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
 
+/* Native controls avoid depending on private HA frontend component internals.
+   The standard custom-card editor contract is setConfig, hass, config-changed. */
+const FO_EDITOR_DA={
+  "Child":"Barn","Children":"Børn","Choose child":"Vælg barn","Child name":"Barnets navn",
+  "Add child":"Tilføj barn","Remove child":"Fjern barn","Move up":"Flyt op","Move down":"Flyt ned",
+  "Calendars":"Kalendere","Add calendar":"Tilføj kalender","Remove":"Fjern","Calendar display":"Kalendervisning",
+  "Today":"I dag","Next event":"Næste begivenhed","Text size":"Tekststørrelse","Avatar":"Avatar",
+  "Coins":"Coins","Tasks":"Opgaver","Rewards":"Belønninger","Show calendar":"Vis kalender",
+  "Loading children…":"Indlæser børn…","Unable to load children. Enter a name, or retry.":"Kunne ikke hente børn. Indtast et navn, eller prøv igen.",
+  "Retry":"Prøv igen","No calendars available":"Ingen kalendere tilgængelige","Select a child":"Vælg et barn",
+  "Select calendar":"Vælg kalender","Use name instead":"Angiv navn i stedet","Default text size":"Standardtekststørrelse",
+  "No children selected":"Ingen børn valgt","Child not configured":"Barn ikke valgt"
+};
+class FamilieopgaverCardEditor extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:"open"});this._members=[];}
+  _tr(text){return (this._hass?.language||this._hass?.locale?.language||"en").startsWith("da")?(FO_EDITOR_DA[text]||text):text;}
+  setConfig(config){
+    const changed=JSON.stringify(this._config)!==JSON.stringify(config);
+    this._config=JSON.parse(JSON.stringify(config||{}));
+    if(changed)this._draw();
+    this._loadMembers();
+  }
+  set hass(hass){
+    const previous=this._editorHassKey;
+    this._hass=hass;
+    this._editorHassKey=JSON.stringify([hass.language,hass.locale?.language,this._calendarOptions()]);
+    if(previous!==this._editorHassKey)this._draw();
+    this._loadMembers();
+  }
+  _calendarOptions(){
+    return Object.entries(this._hass?.states||{}).filter(([id])=>/^calendar\./.test(id))
+      .map(([id,state])=>[id,state.attributes?.friendly_name||id])
+      .sort((a,b)=>a[1].localeCompare(b[1]));
+  }
+  async _loadMembers(force=false){
+    if(!this._hass||!this._config||!this.isConnected)return;
+    const entry=this._config.entry_id||"";
+    if(!force&&(this._memberEntry===entry&&(this._memberLoading||this._memberLoaded||this._memberError)))return;
+    const generation=this._memberGeneration=(this._memberGeneration||0)+1;
+    if(this._memberEntry!==entry)this._members=[];
+    this._memberEntry=entry;this._memberLoading=true;this._memberError=false;this._memberLoaded=false;
+    this._draw();
+    try{
+      const data=await this._hass.connection.sendMessagePromise({type:"familieopgaver/data",...(entry?{entry_id:entry}:{})});
+      if(generation!==this._memberGeneration)return;
+      this._members=(data?.children||[]).map(x=>({id:x.id,name:x.name}));this._memberLoaded=true;
+    }catch{if(generation!==this._memberGeneration)return;this._memberError=true;this._members=[];}
+    finally{if(generation===this._memberGeneration){this._memberLoading=false;this._draw();}}
+  }
+  connectedCallback(){this._draw();this._loadMembers();}
+  _emit(config,draw=true){
+    config=JSON.parse(JSON.stringify(config));
+    this._config=config;
+    if(draw)this._draw();
+    this.dispatchEvent(new CustomEvent("config-changed",{detail:{config},bubbles:true,composed:true}));
+  }
+  _family(){return this._config?.type==="custom:familieopgaver-family-card";}
+  _rows(){
+    return (Array.isArray(this._config?.children)?this._config.children:[]).map(item=>
+      typeof item==="string"?{child_name:item}:{...item});
+  }
+  _setChild(index,settings,draw=true){
+    if(!this._family()){this._emit({...this._config,...settings},draw);return;}
+    const rows=this._rows();rows[index]=settings;this._emit({...this._config,children:rows},draw);
+  }
+  _label(text,control){
+    const label=foText("label","","field");label.append(foText("span",this._tr(text)),control);return label;
+  }
+  _select(options,value,change){
+    const select=document.createElement("select");
+    for(const [id,title] of options){const option=foText("option",title);option.value=String(id);select.append(option);}
+    select.value=String(value??"");
+    select.addEventListener("change",()=>change(select.value));return select;
+  }
+  _font(value,change,label="Text size"){
+    const input=document.createElement("input"),out=foText("span",Math.round(value*100)+"%");
+    input.type="range";input.min="70";input.max="150";input.step="5";input.value=String(Math.round(value*100));
+    input.addEventListener("input",()=>foSetText(out,input.value+"%"));
+    input.addEventListener("change",()=>change(Number(input.value)/100));
+    const row=foText("div","","range");row.append(input,out);return this._label(label,row);
+  }
+  _child(settings,index){
+    const box=foText("fieldset","","child"),legend=foText("legend",this._tr("Child")+(this._family()?" "+(index+1):""));
+    box.append(legend);
+    const update=(patch,draw=true)=>this._setChild(index,{...settings,...patch},draw);
+    const current=this._members.find(x=>settings.child_id?Number(x.id)===Number(settings.child_id):
+      String(x.name).toLowerCase()===String(settings.child_name||"").toLowerCase());
+    const selected=current?String(current.id):settings.child_id?"missing-id:"+settings.child_id:settings.child_name?"name":"";
+    const choices=[["",this._tr("Select a child")],...this._members.map(x=>[String(x.id),x.name])];
+    if(selected.startsWith("missing-id:"))choices.push([selected,"ID "+settings.child_id]);
+    choices.push(["name",this._tr("Use name instead")]);
+    box.append(this._label("Choose child",this._select(choices,selected,value=>{
+      const member=this._members.find(x=>String(x.id)===value);
+      if(member)update({child_id:member.id,child_name:member.name});
+      else if(value==="name")update({child_id:undefined,child_name:""});
+      else if(value==="")update({child_id:undefined,child_name:""});
+    })));
+    if(selected==="name"||!current){
+      const input=document.createElement("input");input.type="text";input.value=settings.child_name||"";
+      input.addEventListener("change",()=>update({child_id:undefined,child_name:input.value.trim()}));
+      box.append(this._label("Child name",input));
+    }
+    const ids=foCalendarIds(settings),calendarOptions=this._calendarOptions();
+    const calendarBox=foText("div","","calendar-controls");calendarBox.append(foText("strong",this._tr("Calendars")));
+    for(const id of ids){
+      const line=foText("div","","calendar-choice");
+      line.append(foText("span",calendarOptions.find(x=>x[0]===id)?.[1]||id),foButton(this._tr("Remove"),()=>update({calendar_entities:ids.filter(x=>x!==id)})));
+      calendarBox.append(line);
+    }
+    const available=calendarOptions.filter(x=>!ids.includes(x[0]));
+    const picker=this._select([["",this._tr(available.length?"Select calendar":"No calendars available")],...available],"",id=>{
+      if(id)update({calendar_entities:[...ids,id]});
+    });
+    picker.disabled=!available.length;calendarBox.append(this._label("Add calendar",picker));
+    calendarBox.append(this._label("Calendar display",this._select([["today",this._tr("Today")],["next",this._tr("Next event")]],foCalendarMode(settings),mode=>update({calendar_mode:mode}))));
+    box.append(calendarBox);
+    const toggles=foText("div","","toggles"),labels=["Avatar","Coins","Tasks","Rewards","Show calendar"];
+    FO_DISPLAY_KEYS.forEach((key,i)=>{
+      const input=document.createElement("input");input.type="checkbox";
+      input.checked=(settings[key]??(this._family()?this._config[key]:undefined))!==false;
+      input.addEventListener("change",()=>update({[key]:input.checked}));
+      const label=foText("label","","toggle");label.append(input,foText("span",this._tr(labels[i])));toggles.append(label);
+    });
+    box.append(toggles,this._font(foFontScale({font_scale:settings.font_scale??this._config.font_scale}),font_scale=>update({font_scale})));
+    if(this._family()){
+      const actions=foText("div","","editor-actions"),move=direction=>{
+        const rows=this._rows(),target=index+direction;
+        if(target<0||target>=rows.length)return;
+        [rows[index],rows[target]]=[rows[target],rows[index]];this._emit({...this._config,children:rows});
+      };
+      actions.append(foButton(this._tr("Move up"),()=>move(-1),index===0),
+        foButton(this._tr("Move down"),()=>move(1),index===this._rows().length-1),
+        foButton(this._tr("Remove child"),()=>this._emit({...this._config,children:this._rows().filter((_,i)=>i!==index)})));
+      box.append(actions);
+    }
+    return box;
+  }
+  _draw(){
+    if(!this._config)return;
+    const style=foText("style",`
+      :host{display:block;color:var(--primary-text-color);font-family:inherit}
+      .editor{display:grid;gap:14px}
+      fieldset{margin:0;padding:14px;min-width:0;border:1px solid var(--divider-color);border-radius:8px;display:grid;gap:12px}
+      legend{font-weight:600;padding:0 6px}
+      .field{display:grid;gap:5px;font-size:14px;min-width:0}
+      select,input[type=text]{box-sizing:border-box;width:100%;padding:10px;font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:5px}
+      .calendar-controls{display:grid;gap:8px}
+      .calendar-choice,.range{display:flex;align-items:center;gap:10px;justify-content:space-between}
+      .calendar-choice span{overflow-wrap:anywhere;min-width:0}
+      .toggles{display:flex;flex-wrap:wrap;gap:12px}
+      .toggle{display:flex;align-items:center;gap:5px;cursor:pointer}
+      input[type=checkbox],input[type=range]{accent-color:var(--primary-color)}
+      input[type=range]{flex:1;min-width:0}
+      button{color:var(--primary-color);background:transparent;border:1px solid var(--divider-color);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+      button:disabled{opacity:.45;cursor:default}
+      .editor-actions{display:flex;flex-wrap:wrap;gap:6px}
+      .message{color:var(--secondary-text-color);margin:0}
+    `);
+    const editor=foText("div","","editor");
+    if(this._memberLoading)editor.append(foText("p",this._tr("Loading children…"),"message"));
+    if(this._memberError){const msg=foText("div","","editor-actions");msg.append(foText("span",this._tr("Unable to load children. Enter a name, or retry.")),foButton(this._tr("Retry"),()=>this._loadMembers(true)));editor.append(msg);}
+    if(this._family()){
+      editor.append(this._font(foFontScale(this._config),font_scale=>this._emit({...this._config,font_scale}),"Default text size"));
+      const rows=this._rows();
+      if(!rows.length)editor.append(foText("p",this._tr("No children selected"),"message"));
+      rows.forEach((settings,index)=>editor.append(this._child(settings,index)));
+      editor.append(foButton(this._tr("Add child"),()=>this._emit({...this._config,children:[...this._rows(),{child_name:""}]})));
+    }else editor.append(this._child(this._config,0));
+    this.shadowRoot.replaceChildren(style,editor);
+  }
+}
+if(!customElements.get("familieopgaver-card-editor"))
+  customElements.define("familieopgaver-card-editor",FamilieopgaverCardEditor);
+
 window.customCards=window.customCards||[];
 window.customCards.push(
-  {type:"familieopgaver-family-card",name:"trolls-todo – full screen",description:"Responsivt dashboard for alle børn med Fluvy-design."},
-  {type:"familieopgaver-child-card",name:"trolls-todo – child",description:"Avatar, dagens opgaver og belønninger. Godkendelser foretages i Familieopgaver."}
+  {type:"familieopgaver-family-card",name:"trolls-todo – full screen",description:"Responsive family dashboard with optional calendars."},
+  {type:"familieopgaver-child-card",name:"trolls-todo – child",description:"Child avatar, chores, rewards and optional calendar. Parent approval stays in the app."}
 );

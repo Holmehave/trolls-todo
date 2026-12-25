@@ -28,4 +28,4 @@ Automatisk opdatering understøttes kun, når Home Assistant bruger **Lovelace r
 
 Dashboardet selv må gerne være redigeret i rå YAML; det er **ressource-tilstanden**, ikke dashboardets redigeringsmetode, der afgør det.
 
-Ingen ændring i Docker-appens API, børneavatarer, Fluvy-design eller godkendelsesforløb.
+Ingen ændring i Docker-appens API, børneavatarer, tema-understøttelse eller godkendelsesforløb.
