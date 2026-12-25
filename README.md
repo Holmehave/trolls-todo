@@ -10,7 +10,7 @@ A self-hosted family chore and reward app with a playful troll theme and Home As
 - Earn coins, redeem rewards and approve completed chores.
 - Install the progressive web app (PWA) on phones and tablets.
 - Run locally with Docker and connect through a REST API.
-- Display interactive family dashboards in Home Assistant, with optional per-child calendars and visual card configuration.
+- Display interactive family dashboards in Home Assistant, with optional per-child calendars, visual card configuration and standard Home Assistant to-do lists.
 - Choose one shared language in the parent settings. English is the default for new installations.
 
 ## Docker installation
@@ -33,7 +33,7 @@ Family data is stored in the named Docker volume `familiedata`. Back up your dat
 
 Add https://github.com/Holmehave/trolls-todo as a custom integration repository in your marketplace and install **trolls-todo**. In Settings → Devices & services, configure the app server URL and the `HA_TOKEN` from your environment file.
 
-The integration exposes coins, chores and rewards. Interactive child and family cards support completing chores and requesting rewards when the appropriate action credentials are configured. Parent approval remains in the app.
+The integration exposes coins, chores, rewards and one native Home Assistant to-do list per child. Use standard to-do cards and actions to read chores and submit completions; task configuration and parent approvals stay in Trolls. Interactive child and family cards support completing chores and requesting rewards when the appropriate action credentials are configured. Parent approval remains in the app.
 
 Existing integration identifiers and card types remain unchanged for compatibility.
 
@@ -54,4 +54,4 @@ Never commit environment files, credentials, databases, backups or private certi
 
 ## Development status
 
-Version 17.1.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.6.0 supports both languages. Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.
+Version 17.2.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.7.0 supports both languages. Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.

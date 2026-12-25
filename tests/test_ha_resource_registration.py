@@ -25,12 +25,12 @@ class FakeResources:
     async def async_create_item(self, item):
         assert self.loaded
         self.created.append(dict(item))
-        self.items.append({"id": "new", **item})
+        self.items.append({"id": "new", "url": item["url"], "type": item["res_type"]})
 
     async def async_update_item(self, item_id, changes):
         assert self.loaded
         self.updated.append((item_id, dict(changes)))
-        next(x for x in self.items if x["id"] == item_id).update(changes)
+        next(x for x in self.items if x["id"] == item_id).update({"url": changes["url"], "type": changes["res_type"]})
 
     async def async_delete_item(self, item_id):
         assert self.loaded
@@ -72,7 +72,7 @@ class ResourceTests(unittest.TestCase):
         return resources
 
     def test_create_once_without_touching_other_resources(self):
-        other = {"id": "other", "url": "/local/another-card.js", "res_type": "module"}
+        other = {"id": "other", "url": "/local/another-card.js", "type": "module"}
         result = self.run_registration([other])
         self.assertEqual(len(result.created), 1)
         self.assertEqual(result.items[0], other)
@@ -82,7 +82,7 @@ class ResourceTests(unittest.TestCase):
     def test_update_existing_manual_url_and_keep_id(self):
         result = self.run_registration([
             {"id": "old", "url": "/familieopgaver/kitchen-card.js?v=1411",
-             "res_type": "module"}
+             "type": "module"}
         ])
         self.assertEqual(len(result.created), 0)
         self.assertEqual(result.items[0]["id"], "old")
@@ -92,7 +92,7 @@ class ResourceTests(unittest.TestCase):
     def test_noop_when_version_is_current(self):
         result = self.run_registration([
             {"id": "existing", "url": "/familieopgaver/kitchen-card.js?v=1.4.2-beta.1",
-             "res_type": "module"}
+             "type": "module"}
         ])
         self.assertEqual(result.created, [])
         self.assertEqual(result.updated, [])
@@ -101,11 +101,11 @@ class ResourceTests(unittest.TestCase):
     def test_remove_exact_duplicate_not_other_resources(self):
         result = self.run_registration([
             {"id": "a", "url": "/familieopgaver/kitchen-card.js?v=1411",
-             "res_type": "module"},
+             "type": "module"},
             {"id": "b", "url": "/familieopgaver/kitchen-card.js",
-             "res_type": "module"},
+             "type": "module"},
             {"id": "c", "url": "/familieopgaver/another-card.js",
-             "res_type": "module"},
+             "type": "module"},
         ])
         self.assertEqual(result.deleted, ["b"])
         self.assertEqual({x["id"] for x in result.items}, {"a", "c"})

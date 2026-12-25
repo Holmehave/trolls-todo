@@ -1,6 +1,6 @@
 # Home Assistant dashboard setup
 
-This guide applies to trolls-todo 17.1.0 and Home Assistant integration 1.6.0.
+This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.7.0.
 
 ## 1. Connect the integration
 
@@ -18,11 +18,19 @@ Set a separate strong `HA_CHILD_ACTION_TOKEN` in the app's .env file and recreat
 The integration automatically registers and updates its JavaScript resource in Lovelace storage mode. If you manage resources in YAML, add the following resource to your existing Lovelace resources configuration:
 
 ```yaml
-- url: /familieopgaver/kitchen-card.js?v=1.6.0
+- url: /familieopgaver/kitchen-card.js?v=1.7.0
   type: module
 ```
 
 Update the version query when upgrading a manually managed resource. Do not register duplicate copies.
+
+### If the visual editor is missing
+
+- Install integration 1.7.0 (not only the Docker app update) and restart Home Assistant.
+- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.7.0`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
+- Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page.
+- Edit the existing card using its own edit button rather than the dashboard's raw YAML editor. Both Trolls cards have graphical editors; switch to the visual editor if currently in code mode.
+- If the editor is still unavailable, capture the HA version, integration version and any error displayed by the card editor.
 
 ## 4. Individual child card
 
@@ -124,3 +132,51 @@ The cards show avatars, coin balances, today's available chores and rewards. Cho
 - Old artwork or layout: update the integration and reload the dashboard, clearing browser cache if needed.
 
 The internal integration domain and card types retain the name familieopgaver for compatibility.
+
+
+## Native Home Assistant to-do lists
+
+Integration 1.7.0 adds a standard `todo.*` entity for every child, alongside the existing sensors and custom cards. Find the entities in the integration's device list or the **To-do lists** page in Home Assistant. The actual entity ID is assigned by Home Assistant.
+
+- Today's chores appear in the built-in To-do list card and can be retrieved with `todo.get_items`. Titles, comments, due date and time-slot information are included.
+- Marking an item completed with `todo.update_item` submits the same action as the Trolls dashboard. It requires the existing child action token and app 17.2.0 or later. No parent token is required.
+- Submitted chores requiring approval appear completed in the native list, with an “Awaiting parent approval” description. Approval and coin awards remain in Trolls. A rejected request becomes open again after refresh. A pending request can be unchecked; approved chores cannot be reopened through Home Assistant.
+- All scheduled chores for today are included, even when their time slot is not active. The app rejects completion outside the allowed window or for an outdated occurrence. Native HA cannot disable each individual item's checkbox based on the time slot.
+- New children get their own lists. Each day's recurring chore has its own occurrence UID. This is a daily list, not a copy of the full future schedule.
+- Create, rename, delete, reschedule and configure recurring chores in Trolls. These configuration operations are intentionally not supported from the native list. Existing tokens and family data are unchanged.
+
+Example standard card (replace the entity ID with the one from your installation):
+
+```yaml
+type: todo-list
+entity: todo.alex_chores
+```
+
+Example action for an automation that checks the same child list as other HA to-do integrations:
+
+```yaml
+action: todo.get_items
+target:
+  entity_id:
+    - todo.alex_chores
+    - todo.shopping_list
+data:
+  status:
+    - needs_action
+response_variable: open_items
+```
+
+For `todo.update_item`, use the item's UID from `todo.get_items` to avoid ambiguity between chores with identical names. Example:
+
+```yaml
+action: todo.update_item
+target:
+  entity_id: todo.alex_chores
+data:
+  item: "1:10:2026-12-25"
+  status: completed
+```
+
+The example UID is illustrative; fetch today's actual UID before updating an item. Use Home Assistant automations to coordinate multiple to-do integrations. Lists are not automatically copied or merged between different providers. An automation that must wait for **parent approval** should use the existing completed/pending sensors rather than native checklist status.
+
+See [Home Assistant to-do list documentation](https://www.home-assistant.io/integrations/todo/) for the standard actions and dashboard.

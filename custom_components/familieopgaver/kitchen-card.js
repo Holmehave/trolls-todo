@@ -453,7 +453,7 @@ const foKeyed=(parent,map,items,create,update)=>{
   });
 };
 class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
-  static getConfigElement(){return document.createElement("familieopgaver-card-editor");}
+  static getConfigElement(){return foCreateEditor("child");}
   static getStubConfig(){return {type:"custom:familieopgaver-child-card"};}
   setConfig(config){
     this._calendarToken=(this._calendarToken||0)+1;this._calendarKey="";this._calendarPending=false;this._calendarResult=null;
@@ -652,13 +652,12 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
   }
 }
 
-if(!customElements.get("familieopgaver-child-card"))
-  customElements.define("familieopgaver-child-card",FamilieopgaverChildCard);
+
 
 /* One full-width responsive card owns the four child panels and reuses a
    single backend fetch. The inner cards keep their independent action UI. */
 class FamilieopgaverFamilyCard extends HTMLElement {
-  static getConfigElement(){return document.createElement("familieopgaver-card-editor");}
+  static getConfigElement(){return foCreateEditor("family");}
   static getStubConfig(){return {type:"custom:familieopgaver-family-card",children:[]};}
   connectedCallback(){this._pollTimer=setInterval(()=>this._refresh(),15000);if(this._hass)this._refresh();}
   disconnectedCallback(){clearInterval(this._pollTimer);}
@@ -741,8 +740,7 @@ class FamilieopgaverFamilyCard extends HTMLElement {
   }
   getCardSize(){return 6;}
 }
-if(!customElements.get("familieopgaver-family-card"))
-  customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
+
 
 /* Native controls avoid depending on private HA frontend component internals.
    The standard custom-card editor contract is setConfig, hass, config-changed. */
@@ -763,23 +761,24 @@ class FamilieopgaverCardEditor extends HTMLElement {
   setConfig(config){
     const changed=JSON.stringify(this._config)!==JSON.stringify(config);
     this._config=JSON.parse(JSON.stringify(config||{}));
+    if(!this._config.type&&this._cardKind)this._config.type="custom:familieopgaver-"+this._cardKind+"-card";
     if(changed)this._draw();
     this._loadMembers();
   }
   set hass(hass){
     const previous=this._editorHassKey;
     this._hass=hass;
-    this._editorHassKey=JSON.stringify([hass.language,hass.locale?.language,this._calendarOptions()]);
+    this._editorHassKey=JSON.stringify([hass?.language,hass?.locale?.language,this._calendarOptions()]);
     if(previous!==this._editorHassKey)this._draw();
     this._loadMembers();
   }
   _calendarOptions(){
     return Object.entries(this._hass?.states||{}).filter(([id])=>/^calendar\./.test(id))
-      .map(([id,state])=>[id,state.attributes?.friendly_name||id])
+      .map(([id,state])=>[id,String(state?.attributes?.friendly_name||id)])
       .sort((a,b)=>a[1].localeCompare(b[1]));
   }
   async _loadMembers(force=false){
-    if(!this._hass||!this._config||!this.isConnected)return;
+    if(!this._hass?.connection||!this._config||!this.isConnected)return;
     const entry=this._config.entry_id||"";
     if(!force&&(this._memberEntry===entry&&(this._memberLoading||this._memberLoaded||this._memberError)))return;
     const generation=this._memberGeneration=(this._memberGeneration||0)+1;
@@ -800,10 +799,10 @@ class FamilieopgaverCardEditor extends HTMLElement {
     if(draw)this._draw();
     this.dispatchEvent(new CustomEvent("config-changed",{detail:{config},bubbles:true,composed:true}));
   }
-  _family(){return this._config?.type==="custom:familieopgaver-family-card";}
+  _family(){return this._cardKind ? this._cardKind==="family" : this._config?.type==="custom:familieopgaver-family-card";}
   _rows(){
     return (Array.isArray(this._config?.children)?this._config.children:[]).map(item=>
-      typeof item==="string"?{child_name:item}:{...item});
+      typeof item==="string"?{child_name:item}:{...(item&&typeof item==="object"?item:{})});
   }
   _setChild(index,settings,draw=true){
     if(!this._family()){this._emit({...this._config,...settings},draw);return;}
@@ -918,8 +917,25 @@ class FamilieopgaverCardEditor extends HTMLElement {
 if(!customElements.get("familieopgaver-card-editor"))
   customElements.define("familieopgaver-card-editor",FamilieopgaverCardEditor);
 
+// Register the editor BEFORE the public cards. HA may upgrade an already
+// connected custom card immediately when its element is defined.
+function foCreateEditor(kind){
+  const editor=document.createElement("familieopgaver-card-editor");
+  editor._cardKind=kind;
+  return editor;
+}
+if(!customElements.get("familieopgaver-child-card"))
+  customElements.define("familieopgaver-child-card",FamilieopgaverChildCard);
+if(!customElements.get("familieopgaver-family-card"))
+  customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
+
+const FO_CARD_DOCS="https://github.com/Holmehave/trolls-todo/blob/main/docs/home-assistant-dashboard.md";
 window.customCards=window.customCards||[];
-window.customCards.push(
-  {type:"familieopgaver-family-card",name:"trolls-todo – full screen",description:"Responsive family dashboard with optional calendars."},
-  {type:"familieopgaver-child-card",name:"trolls-todo – child",description:"Child avatar, chores, rewards and optional calendar. Parent approval stays in the app."}
-);
+for(const card of [
+  {type:"familieopgaver-family-card",name:"trolls-todo – full screen",preview:true,documentationURL:FO_CARD_DOCS,description:"Responsive family dashboard with optional calendars."},
+  {type:"familieopgaver-child-card",name:"trolls-todo – child",preview:true,documentationURL:FO_CARD_DOCS,description:"Child avatar, chores, rewards and optional calendar. Parent approval stays in the app."}
+]){
+  const index=window.customCards.findIndex(existing=>existing.type===card.type);
+  if(index===-1)window.customCards.push(card);
+  else window.customCards[index]=card;
+}

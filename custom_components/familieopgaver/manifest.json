@@ -1,7 +1,7 @@
 {
   "domain": "familieopgaver",
   "name": "trolls-todo",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "documentation": "https://github.com/Holmehave/trolls-todo",
   "issue_tracker": "https://github.com/Holmehave/trolls-todo/issues",
   "codeowners": [],

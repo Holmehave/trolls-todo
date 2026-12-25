@@ -193,6 +193,44 @@ class ActionTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM completions WHERE task_id=?", (self.task_id,)
             ).fetchone()[0], 1)
 
+    def test_native_todo_can_withdraw_pending_without_granting_coins(self):
+        payload = {"child_id": self.child_id, "task_id": self.task_id, "day": app.today()}
+        self.assertEqual(self.action("complete", payload)[0], 200)
+        self.assertEqual(self.action("cancel-completion", payload)[0], 200)
+        self.assertEqual(self.action("cancel-completion", payload)[0], 200)
+        with app.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM completions").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT coins FROM users WHERE id=?", (self.child_id,)).fetchone()[0], 11)
+        self.assertEqual(self.action("complete", payload)[0], 200)
+        self.assertEqual(self.action("approve", payload, "test-parent-key")[0], 200)
+        self.assertEqual(self.action("cancel-completion", payload)[0], 400)
+        with app.connect() as db:
+            self.assertEqual(db.execute("SELECT status FROM completions").fetchone()[0], "done")
+            self.assertEqual(db.execute("SELECT coins FROM users WHERE id=?", (self.child_id,)).fetchone()[0], 17)
+
+    def test_native_todo_stale_day_and_time_slot_are_rejected(self):
+        payload = {"child_id": self.child_id, "task_id": self.task_id, "day": "2000-01-01"}
+        self.assertEqual(self.action("complete", payload)[0], 400)
+        self.assertEqual(self.action("cancel-completion", payload)[0], 400)
+        # Select a period that cannot contain the current hour.
+        hour = app.datetime.now(app.TZ).hour
+        period = "morning" if not 5 <= hour < 11 else "evening"
+        with app.connect() as db:
+            db.execute("UPDATE tasks SET period=? WHERE id=?", (period, self.task_id))
+        self.assertEqual(self.action("complete", {**payload, "day": app.today()})[0], 400)
+        with app.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM completions").fetchone()[0], 0)
+
+    def test_native_todo_endpoint_is_advertised_on_overview(self):
+        app.API_KEY = "read-only-test-token"
+        req = FakeHandler("read-only-test-token", {})
+        with app.connect() as db:
+            status, body = app.Handler.api_v1(req, db, urlsplit("/api/v1/overview"))
+        self.assertEqual(status, 200)
+        self.assertEqual(body["todo_actions"], ["complete", "cancel-completion"])
+        self.assertEqual(self.action("cancel-completion", {"child_id": self.child_id,
+            "task_id": self.task_id, "day": app.today()}, "read-only-test-token")[0], 401)
+
     def test_completion_and_parent_approval(self):
         payload = {"child_id": self.child_id, "task_id": self.task_id,
                    "child_password": "testpassword123"}

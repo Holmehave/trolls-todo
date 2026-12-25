@@ -186,3 +186,24 @@ test("visual editor emits config with selected child, calendars, modes and displ
   const child=registry.get("familieopgaver-child-card").getConfigElement();
   assert.equal(child.tagName,"FAMILIEOPGAVER-CARD-EDITOR");
 });
+
+test("both visual editors work when HA assigns hass before config and connects later",async()=>{
+  const {create,registry,context}=setup(),{hass}=hassFor();
+  for(const kind of ["child","family"]){
+    const type="familieopgaver-"+kind+"-card";
+    const klass=registry.get(type),editor=klass.getConfigElement();
+    editor.isConnected=false;
+    editor.hass=undefined;
+    editor.hass=hass;
+    editor.setConfig(kind==="family"?{children:["Alex"]}:{child_name:"Alex"});
+    editor.isConnected=true;
+    editor.connectedCallback();
+    await flush();
+    assert.equal(editor._config.type,"custom:"+type);
+    assert.equal(editor.shadowRoot.querySelector("select").value,"1");
+    assert.equal(editor.shadowRoot.querySelectorAll("fieldset").length,1);
+    assert.equal(context.window.customCards.find(card=>card.type===type).preview,true);
+  }
+  assert.ok([...registry.keys()].indexOf("familieopgaver-card-editor") <
+    [...registry.keys()].indexOf("familieopgaver-child-card"));
+});

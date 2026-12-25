@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-APP_VERSION = "17.1.1"
+APP_VERSION = "17.2.0"
 DB = Path(os.getenv("DB_PATH", "data/familie.sqlite3"))
 TZ = ZoneInfo(os.getenv("TZ", "Europe/Copenhagen"))
 API_KEY = os.getenv("HA_TOKEN", "")
@@ -798,6 +798,7 @@ class Handler(BaseHTTPRequestHandler):
                     ts=c["tasks"]
                     c["statistics"]={"total":len(ts),"done":sum(t["status"]=="done" for t in ts),"pending":sum(t["status"]=="pending" for t in ts),"open":sum(t["status"]=="open" for t in ts)}
                 data={"date":now.date().isoformat(),"children":children,"members":members(),"rewards":rewards(),
+                      "todo_actions":["complete","cancel-completion"],
                       "action_icons":{"complete":"/pwa/thumb-troll.png",
                                       "redeem":"/pwa/redeem-troll.png"},
                       "celebration_icons":{name:f"/pwa/celebration-{name}.webp"
@@ -835,7 +836,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("invalid_body")
             action = url.path.removeprefix("/api/v1/actions/").strip("/")
-            if action not in {"complete", "redeem", "approve", "reject",
+            if action not in {"complete", "cancel-completion", "redeem", "approve", "reject",
                               "parent-complete", "adjust-coins", "deliver", "refund"}:
                 return send({"error": "not_found"}, 404)
 
@@ -846,12 +847,12 @@ class Handler(BaseHTTPRequestHandler):
                 return value
 
             child_id = get_id("child_id") if action in {
-                "complete", "redeem", "approve", "reject", "parent-complete", "adjust-coins"
+                "complete", "cancel-completion", "redeem", "approve", "reject", "parent-complete", "adjust-coins"
             } else None
             # A trusted HA kiosk can complete chores in one tap using its
             # dedicated child-action bearer token. Only redemption still
             # requires the child's own password.
-            if action in {"complete", "redeem"}:
+            if action in {"complete", "cancel-completion", "redeem"}:
                 # The dedicated kiosk token permits one-tap child requests.
                 # Reward requests are not purchases; a parent must approve.
                 if not db.execute("SELECT 1 FROM users WHERE id=? AND parent=0", (child_id,)).fetchone():
@@ -863,7 +864,11 @@ class Handler(BaseHTTPRequestHandler):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 if action == "complete":
-                    submit_completion(db, get_id("task_id"), child_id, today())
+                    # Native HA todo items identify a dated occurrence. Reject a
+                    # stale request across midnight; existing kiosk clients may omit day.
+                    submit_completion(db, get_id("task_id"), child_id, data.get("day", today()))
+                elif action == "cancel-completion":
+                    cancel_pending_completion(db, get_id("task_id"), child_id, data.get("day"))
                 elif action == "parent-complete":
                     submit_completion(db, get_id("task_id"), child_id, today(), by_parent=True)
                 elif action == "redeem":
@@ -1293,6 +1298,26 @@ def submit_completion(db, task_id, child, requested_day, *, by_parent=False):
         (task_id, child, day, status, current_day, task["coins"], task["title"]))
     if changed.rowcount and status == "done":
         db.execute("UPDATE users SET coins=coins+? WHERE id=?", (task["coins"], child))
+
+
+
+def cancel_pending_completion(db, task_id, child, requested_day):
+    """Withdraw today's unapproved request without touching earned coins."""
+    if requested_day != today():
+        raise ValueError("Opgavens dato er skiftet.")
+    task = next((t for t in tasks_for(db, child, requested_day)
+                 if t["id"] == task_id), None)
+    if not task:
+        raise ValueError("Opgaven er ikke længere tilgængelig.")
+    if task["status"] == "done":
+        raise ValueError("Godkendte opgaver kan ikke genåbnes.")
+    if task["status"] != "pending":
+        return
+    completion_day = "" if task["repeat"] == "once" and not task["scheduled_day"] else requested_day
+    db.execute(
+        "DELETE FROM completions WHERE task_id=? AND child_id=? AND day=? AND status='pending'",
+        (task_id, child, completion_day),
+    )
 
 
 def review_completion(db, task_id, child, day, route):

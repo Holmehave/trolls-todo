@@ -25,7 +25,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import CONF_API_TOKEN, DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.TODO]
 
 CARD_BASE_URL = "/familieopgaver/kitchen-card.js"
 
@@ -74,7 +74,7 @@ async def async_register_dashboard_resource(hass: HomeAssistant) -> None:
         # Retain the oldest entry's resource ID and remove extra registrations
         # only if they point to the exact same Familieopgaver card script.
         primary = matching[0]
-        if primary.get("url") != desired_url or primary.get("res_type") != "module":
+        if primary.get("url") != desired_url or primary.get("type", primary.get("res_type")) != "module":
             await resources.async_update_item(
                 primary["id"], {"url": desired_url, "res_type": "module"}
             )

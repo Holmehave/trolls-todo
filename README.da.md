@@ -30,7 +30,7 @@ Standardport er `8097`. Brugerdata opbevares i det navngivne Docker-volume `fami
 
 Tilføj `https://github.com/Holmehave/trolls-todo` som et brugerdefineret integrationsrepository i Markedsplads, og installér **trolls-todo**. Under **Indstillinger → Enheder og tjenester** angives serveradresse og `HA_TOKEN` fra `.env`.
 
-Læseintegrationen viser coins, opgaver og belønninger. Den interaktive køkkenskærm understøtter opgaver og belønninger med særskilte handlingsnøgler. Dansk og engelsk understøttes på dashboardet. Kortene kan redigeres visuelt med valg af børn, kalendere (i dag eller næste begivenhed), tekststørrelse og viste sektioner. De følger det valgte Home Assistant-tema. Se [dashboardvejledningen](docs/home-assistant-dashboard.md).
+Læseintegrationen viser coins, opgaver og belønninger. Den interaktive køkkenskærm understøtter opgaver og belønninger med særskilte handlingsnøgler. Dansk og engelsk understøttes på dashboardet. Kortene kan redigeres visuelt med valg af børn, kalendere (i dag eller næste begivenhed), tekststørrelse og viste sektioner. De følger det valgte Home Assistant-tema. Fra integration 1.7.0 vises hvert barns dagsopgaver også som en standard `todo.*`-entitet. Brug HA's egne to-do-kort og handlinger til at læse og afkrydse opgaver; forældregodkendelse og mønter håndteres stadig i Trolls. Native afkrydsning kræver app 17.2.0 og børnehandlingsnøglen. Se [dashboardvejledningen](docs/home-assistant-dashboard.md).
 
 ## API
 
