@@ -28,6 +28,7 @@ function setup(){
     set textContent(value){this.replaceChildren();this._text=String(value??"");}
     setAttribute(k,v){this.attributes[k]=String(v);}
     getAttribute(k){return this.attributes[k]??null;}
+    removeAttribute(k){delete this.attributes[k];}
     append(...nodes){for(const node of nodes)this.insertBefore(node,null);}
     prepend(node){this.insertBefore(node,this.firstChild);}
     insertBefore(node,before){
@@ -61,7 +62,7 @@ function setup(){
     setInterval:()=>1,clearInterval(){},setTimeout:()=>1,requestAnimationFrame:()=>1,
     crypto:{randomUUID:()=>"test-id"}
   });
-  vm.runInContext(source+`\nthis.helpers={foTimestamp,foDateKey,foNormalizeCalendarEvent,foSelectCalendarEvents,foGetCalendar,foChildConfigs,foFontScale,foCalendarLabel};`,context);
+  vm.runInContext(source+`\nthis.helpers={foTimestamp,foDateKey,foNormalizeCalendarEvent,foSelectCalendarEvents,foGetCalendar,foChildConfigs,foFontScale,foCalendarLabel,foDesign,foShadowColor};`,context);
   return {context,helpers:context.helpers,create:tag=>context.document.createElement(tag),registry};
 }
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -172,13 +173,13 @@ test("visual editor emits config with selected child, calendars, modes and displ
   const editor=registry.get("familieopgaver-family-card").getConfigElement();
   let config;editor.addEventListener("config-changed",e=>config=e.detail.config);
   editor.setConfig({type:"custom:familieopgaver-family-card",children:["Alex"]});editor.hass=hass;await flush();
-  let selects=editor.shadowRoot.querySelectorAll("select");
+  let selects=editor.shadowRoot.querySelector("fieldset").querySelectorAll("select");
   assert.equal(selects[0].value,"1");
   selects[1].value="calendar.school";selects[1].dispatchEvent({type:"change"});
   assert.deepEqual(clone(config.children[0].calendar_entities),["calendar.school"]);
-  selects=editor.shadowRoot.querySelectorAll("select");selects[2].value="next";selects[2].dispatchEvent({type:"change"});
+  selects=editor.shadowRoot.querySelector("fieldset").querySelectorAll("select");selects[2].value="next";selects[2].dispatchEvent({type:"change"});
   assert.equal(config.children[0].calendar_mode,"next");
-  const inputs=editor.shadowRoot.querySelectorAll("input");
+  const inputs=editor.shadowRoot.querySelector("fieldset").querySelectorAll("input");
   const taskToggle=inputs.filter(x=>x.type==="checkbox")[2];taskToggle.checked=false;taskToggle.dispatchEvent({type:"change"});
   assert.equal(config.children[0].show_tasks,false);
   const add=editor.shadowRoot.querySelectorAll("button").find(b=>b.textContent==="Add child");add.click();
@@ -200,10 +201,70 @@ test("both visual editors work when HA assigns hass before config and connects l
     editor.connectedCallback();
     await flush();
     assert.equal(editor._config.type,"custom:"+type);
-    assert.equal(editor.shadowRoot.querySelector("select").value,"1");
+    assert.equal(editor.shadowRoot.querySelector("fieldset").querySelector("select").value,"1");
     assert.equal(editor.shadowRoot.querySelectorAll("fieldset").length,1);
     assert.equal(context.window.customCards.find(card=>card.type===type).preview,true);
   }
   assert.ok([...registry.keys()].indexOf("familieopgaver-card-editor") <
     [...registry.keys()].indexOf("familieopgaver-child-card"));
+});
+
+
+test("appearance defaults remain compatible, values are bounded and zero opacity is valid",()=>{
+  const {helpers:h}=setup();
+  const defaults=h.foDesign({});
+  assert.equal(defaults.opacity,100);assert.equal(defaults.shadow,false);assert.equal(defaults.radius,-1);
+  assert.equal(defaults.bodyFont,"theme");assert.equal(defaults.headingFont,"body");
+  assert.equal(defaults.animations,true);assert.equal(defaults.cardShadow,true);
+  const design=h.foDesign({background_opacity:0,shadow_strength:200,background_blur:-3,corner_radius:0,icon_scale:100,font_family:"bad;css"});
+  assert.equal(design.opacity,0);assert.equal(design.shadow,true);assert.equal(design.strength,100);
+  assert.equal(design.blur,0);assert.equal(design.radius,0);assert.equal(design.iconScale,1.4);assert.equal(design.bodyFont,"theme");
+  assert.equal(h.foDesign({background_opacity:10,text_shadow:false}).shadow,false);
+  assert.equal(h.foDesign({text_shadow:true}).shadow,true);
+});
+test("family appearance inherits and applies per child without replacing live rows or fetching data",async()=>{
+  const {create}=setup(),{hass,calls}=hassFor();
+  hass.themes={darkMode:true};
+  const family=create("familieopgaver-family-card");
+  const config={children:["Alex",{child_id:2,background_opacity:90,font_family:"chewy"}],background_opacity:30,font_family:"bubblegum",heading_font_family:"lilita",avatar_scale:1.2,icon_scale:.8,shadow_strength:80,background_blur:8,corner_radius:0,show_card_border:false,show_card_shadow:false,animations:false,task_spacing:4};
+  family.setConfig(config);family.hass=hass;await flush();
+  const [a,b]=family._children,task=a._view.taskRows.get("10"),count=calls.length;
+  assert.equal(a.style["--fo-background-opacity"],"0.3");assert.equal(b.style["--fo-background-opacity"],"0.9");
+  assert.match(a.style["--fo-text-shadow"],/rgba\(0,0,0,0.8\)/);
+  assert.match(a.style["--fo-body-font"],/Bubblegum Sans/);assert.match(b.style["--fo-body-font"],/Chewy/);
+  assert.match(a.style["--fo-heading-font"],/Lilita One/);
+  for(const [key,value] of Object.entries({"--fo-avatar-scale":"1.2","--fo-icon-scale":"0.8","--fo-backdrop":"blur(8px)","--fo-radius":"0px","--fo-border-width":"0px","--fo-card-shadow":"none","--fo-task-spacing":"4px"}))assert.equal(a.style[key],value);
+  assert.equal(a.getAttribute("data-fo-static"),"");
+  family.setConfig({...config,background_opacity:0,text_shadow:false,animations:true});
+  assert.strictEqual(family._children[0],a);assert.strictEqual(a._view.taskRows.get("10"),task);
+  assert.equal(a.style["--fo-background-opacity"],"0");assert.equal(a.style["--fo-text-shadow"],"none");
+  assert.equal(a.getAttribute("data-fo-static"),null);assert.equal(calls.length,count);
+  family.setConfig({...config,text_shadow:true});
+  hass.themes.darkMode=false;family.hass=hass;
+  assert.match(a.style["--fo-text-shadow"],/rgba\(255,255,255,/);
+  assert.equal(a.style.opacity,undefined,"never fade the content");
+});
+test("visual appearance controls emit family defaults and per-child overrides; reset restores inheritance",async()=>{
+  const {registry}=setup(),{hass}=hassFor();
+  const editor=registry.get("familieopgaver-family-card").getConfigElement();
+  let config;editor.addEventListener("config-changed",e=>config=e.detail.config);
+  editor.setConfig({type:"custom:familieopgaver-family-card",children:["Alex",{child_id:2}]});editor.hass=hass;await flush();
+  const sections=()=>editor.shadowRoot.querySelectorAll("details");
+  const change=(panel,index,value)=>{
+    const el=panel.querySelectorAll("input").filter(x=>x.type==="range")[index];
+    el.value=String(value);el.dispatchEvent({type:"change"});
+  };
+  change(sections()[0],1,30);assert.equal(config.background_opacity,30);
+  let font=sections()[0].querySelectorAll("select")[0];font.value="chewy";font.dispatchEvent({type:"change"});
+  assert.equal(config.font_family,"chewy");
+  change(sections()[1],1,0);assert.equal(config.children[0].background_opacity,0);
+  assert.equal(config.background_opacity,30);
+  sections()[1].querySelectorAll("button").find(b=>b.textContent==="Use family defaults").click();
+  assert.equal(config.children[0].background_opacity,undefined);assert.equal(config.children[0].child_name,"Alex");
+  const child=registry.get("familieopgaver-child-card").getConfigElement();
+  child.addEventListener("config-changed",e=>config=e.detail.config);
+  child.setConfig({type:"custom:familieopgaver-child-card",child_name:"Alex",calendar_entities:["calendar.school"]});
+  change(child.shadowRoot.querySelector("details"),1,0);
+  assert.equal(config.background_opacity,0);
+  assert.deepEqual(clone(config.calendar_entities),["calendar.school"]);
 });

@@ -13,7 +13,7 @@ const FO_STYLE = `
   min-width:0;
   font-size:calc(clamp(14.4px,.96vw,18.4px) * var(--fo-text-scale,1));
   color:var(--primary-text-color);
-  font-family:var(--paper-font-body1_-_font-family,inherit);
+  font-family:var(--fo-body-font,var(--paper-font-body1_-_font-family,inherit));
   --fo-surface:var(--ha-card-background,var(--card-background-color,var(--primary-background-color)));
   --fo-line:var(--ha-card-border-color,var(--divider-color));
   --fo-quiet:var(--secondary-background-color,var(--card-background-color));
@@ -31,15 +31,22 @@ ha-card{
   overflow:hidden;
   padding:clamp(14px,1.3vw,24px);
   color:inherit;
-  background:var(--fo-surface);
-  border:var(--ha-card-border-width,1px) solid var(--fo-line);
-  border-radius:var(--ha-card-border-radius,20px);
-  box-shadow:var(--ha-card-box-shadow,none);
+  background:transparent;
+  isolation:isolate;
+  border:var(--fo-border-width,var(--ha-card-border-width,1px)) solid var(--fo-line);
+  border-radius:var(--fo-radius,var(--ha-card-border-radius,20px));
+  box-shadow:var(--fo-card-shadow,var(--ha-card-box-shadow,none));
+  backdrop-filter:var(--fo-backdrop,none);
+  text-shadow:var(--fo-text-shadow,none);
 }
+/* Only the background layer is faded; avatars, text and controls stay opaque.
+   Works with both plain colors and gradient backgrounds from HA themes. */
+ha-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--fo-surface);opacity:var(--fo-background-opacity,1)}
+h2,h3{font-family:var(--fo-heading-font,inherit)}
 h2{font-size:calc(clamp(22.4px,1.6vw,30.4px) * var(--fo-text-scale,1));font-weight:750;margin:0;line-height:1.13}
 h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text-scale,1));font-weight:700}
 .identity{display:flex;align-items:center;gap:16px;min-width:0}
-.avatar{width:clamp(76px,5.2vw,102px);height:clamp(76px,5.2vw,102px);flex-shrink:0;object-fit:contain;border-radius:50%;background:transparent;border:0}
+.avatar{width:calc(clamp(76px,5.2vw,102px) * var(--fo-avatar-scale,1));height:calc(clamp(76px,5.2vw,102px) * var(--fo-avatar-scale,1));flex-shrink:0;object-fit:contain;border-radius:50%;background:transparent;border:0}
 .avatar-fallback{display:grid;place-items:center;font-size:calc(2rem * var(--fo-text-scale,1));font-weight:700;background:var(--fo-quiet);border:1px solid var(--fo-line)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:100px;flex-wrap:wrap}
 [hidden]{display:none!important}
@@ -79,8 +86,8 @@ h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text
 .reward-track{display:flex;transition:transform 800ms cubic-bezier(.45,0,.25,1)}
 .reward-track .item{flex:0 0 100%;box-sizing:border-box;min-width:0;border:0;gap:8px;flex-wrap:nowrap}
 .reward-track .task-heading{flex:1}
-.reward-track .action-icon-button{width:56px;height:56px;min-width:56px;min-height:56px;padding:4px}
-.reward-track .action-icon-button img{width:46px;height:46px}
+.reward-track .action-icon-button{width:max(44px,calc(56px * var(--fo-icon-scale,1)));height:max(44px,calc(56px * var(--fo-icon-scale,1)));min-width:44px;min-height:44px;padding:4px}
+.reward-track .action-icon-button img{width:calc(46px * var(--fo-icon-scale,1));height:calc(46px * var(--fo-icon-scale,1));max-width:100%;max-height:100%}
 .reward-track button:not(.action-icon-button){min-width:0;padding:8px}
 .reward-indicators{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0;min-height:22px;margin-top:3px}
 .reward-dot{display:grid;place-items:center;width:24px;height:28px;min-width:24px;min-height:28px;padding:0;border:0;background:transparent}
@@ -93,8 +100,9 @@ h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text
 .coins{font-weight:750;font-size:calc(clamp(20px,1.36vw,25.6px) * var(--fo-text-scale,1));white-space:nowrap;color:var(--fo-accent)}
 .item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--fo-line)}
 .item:last-child{border-bottom:0}
+.task-item{padding-block:var(--fo-task-spacing,12px)}
 .entry-title{display:flex;align-items:center;gap:12px;min-width:0}
-.entry-art{width:clamp(63px,4.5vw,81px);height:clamp(63px,4.5vw,81px);object-fit:contain;flex-shrink:0;background:transparent}
+.entry-art{width:calc(clamp(63px,4.5vw,81px) * var(--fo-icon-scale,1));height:calc(clamp(63px,4.5vw,81px) * var(--fo-icon-scale,1));object-fit:contain;flex-shrink:0;background:transparent}
 .entry-title .name{min-width:0;overflow-wrap:anywhere}
 .name{font-weight:650;font-size:calc(clamp(15.2px,1vw,19.2px) * var(--fo-text-scale,1));line-height:1.3}
 .meta{font-size:calc(.94rem * var(--fo-text-scale,1));color:var(--secondary-text-color);margin-top:5px}
@@ -107,15 +115,16 @@ button{
   min-width:112px;
   padding:10px 15px;
   font:inherit;
+  text-shadow:inherit;
   font-weight:600;
   cursor:pointer;
   transition:opacity .15s ease;
 }
 .action-icon-button{
-  min-width:76px;
-  min-height:76px;
-  width:76px;
-  height:76px;
+  min-width:44px;
+  min-height:44px;
+  width:max(44px,calc(76px * var(--fo-icon-scale,1)));
+  height:max(44px,calc(76px * var(--fo-icon-scale,1)));
   padding:8px;
   display:grid;
   place-items:center;
@@ -123,8 +132,9 @@ button{
 }
 .action-icon-button img{
   display:block;
-  width:56px;
-  height:56px;
+  width:calc(56px * var(--fo-icon-scale,1));
+  height:calc(56px * var(--fo-icon-scale,1));
+  max-width:100%;max-height:100%;
   object-fit:contain;
   pointer-events:none;
 }
@@ -157,13 +167,16 @@ details{max-width:100%}
 summary{cursor:pointer;color:var(--fo-accent)}
 .pill{font-size:calc(.92rem * var(--fo-text-scale,1));color:var(--warning-color,var(--secondary-text-color))}
 @media (max-width:430px){
-  .avatar{width:72px;height:72px}
+  .avatar{width:calc(72px * var(--fo-avatar-scale,1));height:calc(72px * var(--fo-avatar-scale,1))}
   h2{font-size:calc(20.8px * var(--fo-text-scale,1))}
   ha-card{padding:16px}
   .item{flex-wrap:wrap}
   .item>button{margin-left:auto}
 }
 @media (prefers-reduced-motion:reduce){button{transition:none}}
+:host([data-fo-static]) .reward-track,:host([data-fo-static]) button{transition:none}
+:host([data-fo-static]) .celebration-overlay,:host([data-fo-static]) .celebration-overlay img,:host([data-fo-static]) .celebration-stars{animation:none}
+
 `;
 const foWoodArrow=(up,click)=>{
   const button=foButton("",click);
@@ -173,10 +186,10 @@ const foWoodArrow=(up,click)=>{
   button.innerHTML='<svg viewBox="0 0 100 90" aria-hidden="true"><g transform="'+(up?'rotate(180 50 45)':'')+'"><path d="M17 29 Q12 25 18 19 Q24 14 31 21 L50 39 L70 21 Q77 15 83 21 Q88 27 82 34 L57 62 Q50 69 43 62 Z" fill="#79583d" stroke="#513d2d" stroke-width="2.5"/><path d="M22 25 L50 51 L78 25" fill="none" stroke="#ad8961" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
   return button;
 };
-const foAnimateScroll=(el,target)=>{
+const foAnimateScroll=(el,target,animate=true)=>{
   const start=el.scrollTop,begin=performance.now();
   const token=el._foScrollToken=(el._foScrollToken||0)+1;
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.scrollTop=target;return;}
+  if(!animate||matchMedia("(prefers-reduced-motion: reduce)").matches){el.scrollTop=target;return;}
   const frame=now=>{
     if(!el.isConnected||el._foScrollToken!==token)return;
     const t=Math.min(1,(now-begin)/800);
@@ -219,7 +232,76 @@ const foEntryTitle=(title,image)=>{
   return row;
 };
 const FO_DISPLAY_KEYS=["show_avatar","show_coins","show_tasks","show_rewards","show_calendar"];
-const foFontScale=config=>Math.max(.7,Math.min(1.5,Number(config?.font_scale)||1));
+const foNumber=(value,min,max,fallback)=>{
+  if(value===undefined||value===null||value===""||typeof value==="boolean")return fallback;
+  const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
+};
+const foFontScale=config=>foNumber(config?.font_scale,.7,1.5,1);
+const FO_FONT_FILES={
+  bubblegum:["Bubblegum Sans","BubblegumSans-Regular.ttf"],
+  chewy:["Chewy","Chewy-Regular.ttf"],
+  lilita:["Lilita One","LilitaOne-Regular.ttf"]
+};
+const FO_DESIGN_KEYS=["font_scale","font_family","heading_font_family","background_opacity","text_shadow","shadow_strength","avatar_scale","icon_scale","background_blur","corner_radius","show_card_border","show_card_shadow","animations","task_spacing"];
+const foFontChoice=(value,heading=false)=>Object.hasOwn(FO_FONT_FILES,value)?value:heading&&value!=="theme"?"body":"theme";
+const foFontLoads=new Set();
+// Use the document font set rather than @font-face inside shadow DOM (which
+// is not reliably supported by all browsers). Never contact an external host.
+const foFontStack=(choice,fallback)=>{
+  const font=Object.hasOwn(FO_FONT_FILES,choice)?FO_FONT_FILES[choice]:null;
+  if(!font)return fallback;
+  const [name,file]=font,localName="Trolls "+name;
+  if(!foFontLoads.has(choice)&&typeof FontFace!=="undefined"&&document.fonts){
+    foFontLoads.add(choice);
+    const face=new FontFace(localName,'url("/familieopgaver/fonts/'+file+'") format("truetype")');
+    document.fonts.add(face);
+    face.load().catch(()=>{document.fonts.delete(face);foFontLoads.delete(choice);});
+  }
+  return '"'+localName+'", '+(fallback==="inherit"?"sans-serif":fallback);
+};
+const foDesign=config=>{
+  const c=config||{},opacity=foNumber(c.background_opacity,0,100,100),
+    shadowMode=[true,false,"auto"].includes(c.text_shadow)?c.text_shadow:"auto";
+  return {
+    opacity,shadowMode,shadow:shadowMode===true||(shadowMode==="auto"&&opacity<100),
+    strength:foNumber(c.shadow_strength,0,100,75),fontScale:foFontScale(c),
+    bodyFont:foFontChoice(c.font_family),headingFont:foFontChoice(c.heading_font_family,true),
+    avatarScale:foNumber(c.avatar_scale,.6,1.4,1),iconScale:foNumber(c.icon_scale,.6,1.4,1),
+    blur:foNumber(c.background_blur,0,20,0),radius:foNumber(c.corner_radius,-1,40,-1),
+    border:c.show_card_border!==false,cardShadow:c.show_card_shadow!==false,
+    animations:c.animations!==false,spacing:foNumber(c.task_spacing,0,24,12)
+  };
+};
+const foShadowColor=(card,hass)=>{
+  // Match the contrast of the current text color (including custom themes).
+  const color=typeof getComputedStyle==="function"?getComputedStyle(card).color:"";
+  const rgb=color.match(/^rgba?\(\s*([\d.]+)[, ]+\s*([\d.]+)[, ]+\s*([\d.]+)/);
+  if(rgb){
+    const linear=n=>{n=Number(n)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;};
+    return .2126*linear(rgb[1])+.7152*linear(rgb[2])+.0722*linear(rgb[3])>.179?"0,0,0":"255,255,255";
+  }
+  return hass?.themes?.darkMode===false?"255,255,255":"0,0,0";
+};
+const foApplyDesign=(host,card,config,hass)=>{
+  const d=foDesign(config),theme="var(--paper-font-body1_-_font-family,inherit)",
+    body=d.bodyFont==="theme"?theme:foFontStack(d.bodyFont,"var(--paper-font-body1_-_font-family,sans-serif)"),
+    heading=d.headingFont==="body"?"inherit":d.headingFont==="theme"?"var(--paper-font-body1_-_font-family,var(--ha-font-family,sans-serif))":foFontStack(d.headingFont,"var(--paper-font-body1_-_font-family,sans-serif)"),
+    rgb=d.shadow&&d.strength?foShadowColor(card,hass):"0,0,0",a=d.strength/100;
+  const vars={
+    "--fo-text-scale":d.fontScale,"--fo-body-font":body,"--fo-heading-font":heading,
+    "--fo-background-opacity":d.opacity/100,
+    "--fo-text-shadow":d.shadow&&a?`0 1px 2px rgba(${rgb},${a}), 0 0 6px rgba(${rgb},${a*.75})`:"none",
+    "--fo-avatar-scale":d.avatarScale,"--fo-icon-scale":d.iconScale,
+    "--fo-backdrop":d.blur?`blur(${d.blur}px)`:"none",
+    "--fo-radius":d.radius<0?"var(--ha-card-border-radius,20px)":d.radius+"px",
+    "--fo-border-width":d.border?"var(--ha-card-border-width,1px)":"0px",
+    "--fo-card-shadow":d.cardShadow?"var(--ha-card-box-shadow,none)":"none",
+    "--fo-task-spacing":d.spacing+"px"
+  };
+  for(const [key,value] of Object.entries(vars))if(host._foDesignVars?.[key]!==value)host.style.setProperty(key,String(value));
+  host._foDesignVars=vars;
+  if(d.animations)host.removeAttribute("data-fo-static");else host.setAttribute("data-fo-static","");
+};
 const foCalendarIds=config=>[...new Set((Array.isArray(config?.calendar_entities)?config.calendar_entities:[])
   .filter(id=>typeof id==="string"&&/^calendar\.[a-z0-9_]+$/.test(id)))];
 const foCalendarMode=config=>config?.calendar_mode==="next"?"next":"today";
@@ -227,7 +309,7 @@ const foChildConfigs=config=>(Array.isArray(config?.children)?config.children:[]
   const settings=typeof child==="string"?{child_name:child}:child;
   if(!settings||typeof settings!=="object")return null;
   const inherited={};
-  for(const key of ["entry_id","font_scale",...FO_DISPLAY_KEYS])if(config[key]!==undefined)inherited[key]=config[key];
+  for(const key of ["entry_id",...FO_DESIGN_KEYS,...FO_DISPLAY_KEYS])if(config[key]!==undefined)inherited[key]=config[key];
   return {...inherited,...settings};
 }).filter(Boolean);
 
@@ -456,6 +538,11 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
   static getConfigElement(){return foCreateEditor("child");}
   static getStubConfig(){return {type:"custom:familieopgaver-child-card"};}
   setConfig(config){
+    const previous=this.config;
+    const functional=c=>JSON.stringify(Object.fromEntries(Object.entries(c||{}).filter(([key])=>!FO_DESIGN_KEYS.includes(key))));
+    if(previous&&functional(previous)===functional(config)){
+      this.config=config||{};this._render();return;
+    }
     this._calendarToken=(this._calendarToken||0)+1;this._calendarKey="";this._calendarPending=false;this._calendarResult=null;
     super.setConfig(config);
     this._setCalendarHass(this._hass);
@@ -467,6 +554,7 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
   _setCalendarHass(hass){
     this._calendarHass=hass;
     if(this.isConnected)this._refreshCalendar();
+    if(this._view)foApplyDesign(this,this._view.card,this.config,hass);
   }
   async _refreshCalendar(){
     const hass=this._calendarHass,ids=foCalendarIds(this.config),mode=foCalendarMode(this.config);
@@ -535,7 +623,7 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
     identity.append(name);top.append(identity,coins);
     const error=foText("p","","error"),note=foText("p","","note");
     const tasks=foText("section","","tasks-section"),taskTitle=foText("h3",""),list=foText("div","","tasks-list"),empty=foText("p","","note");
-    const move=d=>foAnimateScroll(list,Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+d*Math.max(40,list.clientHeight-36))));
+    const move=d=>foAnimateScroll(list,Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+d*Math.max(40,list.clientHeight-36))),this.config?.animations!==false);
     const up=foWoodArrow(true,()=>move(-1)),down=foWoodArrow(false,()=>move(1));
     tasks.append(taskTitle,up,list,down);list.append(empty);
     const arrows=()=>{
@@ -617,6 +705,7 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
   }
   _render(){
     if(!this._view)this._initView();
+    foApplyDesign(this,this._view.card,this.config,this._calendarHass||this._hass);
     const m=this._model(),signature=JSON.stringify([m,this.config?.font_scale,this.config?.show_avatar,this.config?.show_coins,this.config?.show_tasks,this.config?.show_rewards]);
     this._renderCalendar();
     if(signature===this._viewSignature)return;
@@ -625,7 +714,6 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
     this._expandedComments??=new Set();
     foSetText(v.error,m.error);v.error.hidden=!m.error;
     foSetText(v.note,!m.loaded?foTr(this._data,"Indlæser…"):foTr(this._data,"Barnet blev ikke fundet. Vælg et barn i kortets redigering."));
-    this.style.setProperty("--fo-text-scale",String(foFontScale(this.config)));
     v.note.hidden=Boolean(c);v.tasks.style.display=c&&this.config?.show_tasks!==false?"":"none";v.rewards.style.display=c&&this.config?.show_rewards!==false?"":"none";v.coins.hidden=!c||this.config?.show_coins===false;
     foSetText(v.name,c?.name||this.config?.child_name||"Barn");
     const showAvatar=this.config?.show_avatar!==false;
@@ -663,6 +751,14 @@ class FamilieopgaverFamilyCard extends HTMLElement {
   disconnectedCallback(){clearInterval(this._pollTimer);}
   setConfig(config) {
     if(this._children && JSON.stringify(this.config)===JSON.stringify(config||{}))return;
+    const children=foChildConfigs(config);
+    const functional=c=>JSON.stringify(Object.fromEntries(Object.entries(c||{}).filter(([key])=>!FO_DESIGN_KEYS.includes(key)&&key!=="children")));
+    if(this._children&&functional(this.config)===functional(config)&&children.length===this._children.length&&
+      children.every((child,i)=>functional(child)===functional(this._children[i].config))){
+      this.config=config||{};
+      children.forEach((child,i)=>this._children[i].setConfig(child));
+      return;
+    }
     this.config=config || {};
     this._generation=(this._generation||0)+1;this._data=null;this._loading=false;this._lastFetch=0;
     this._children=[];
@@ -753,7 +849,16 @@ const FO_EDITOR_DA={
   "Loading children…":"Indlæser børn…","Unable to load children. Enter a name, or retry.":"Kunne ikke hente børn. Indtast et navn, eller prøv igen.",
   "Retry":"Prøv igen","No calendars available":"Ingen kalendere tilgængelige","Select a child":"Vælg et barn",
   "Select calendar":"Vælg kalender","Use name instead":"Angiv navn i stedet","Default text size":"Standardtekststørrelse",
-  "No children selected":"Ingen børn valgt","Child not configured":"Barn ikke valgt"
+  "No children selected":"Ingen børn valgt","Child not configured":"Barn ikke valgt",
+  "Appearance":"Udseende","Default appearance":"Fælles udseende","Individual appearance":"Individuelt udseende",
+  "Use family defaults":"Brug familiens standarder","Reset appearance":"Nulstil udseende",
+  "Background opacity":"Baggrundens opacity","Text shadow":"Tekstskygge","Shadow strength":"Skyggestyrke",
+  "Auto (transparent cards)":"Auto (gennemsigtige kort)","On":"Til","Off":"Fra","Home Assistant theme":"Home Assistant-tema",
+  "Font":"Skrifttype","Heading font":"Overskriftsskrift","Same as body text":"Som brødteksten","Avatar size":"Avatarstørrelse",
+  "Icon size":"Ikonstørrelse","Background blur":"Baggrundssløring","Corner radius":"Runde hjørner",
+  "Card border":"Kortkant","Card shadow":"Kortskygge","Animations":"Animationer","Task spacing":"Afstand mellem opgaver",
+  "Make the bed":"Red sengen","Today's tasks":"Dagens opgaver",
+  "Changes here override the family appearance for this child.":"Ændringer her tilsidesætter familiens udseende for dette barn."
 };
 class FamilieopgaverCardEditor extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this._members=[];}
@@ -817,12 +922,48 @@ class FamilieopgaverCardEditor extends HTMLElement {
     select.value=String(value??"");
     select.addEventListener("change",()=>change(select.value));return select;
   }
-  _font(value,change,label="Text size"){
-    const input=document.createElement("input"),out=foText("span",Math.round(value*100)+"%");
-    input.type="range";input.min="70";input.max="150";input.step="5";input.value=String(Math.round(value*100));
-    input.addEventListener("input",()=>foSetText(out,input.value+"%"));
-    input.addEventListener("change",()=>change(Number(input.value)/100));
+  _range(label,value,min,max,step,format,change){
+    const input=document.createElement("input"),out=foText("span",format(value));
+    input.type="range";input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(value);
+    input.addEventListener("input",()=>foSetText(out,format(Number(input.value))));
+    input.addEventListener("change",()=>change(Number(input.value)));
     const row=foText("div","","range");row.append(input,out);return this._label(label,row);
+  }
+  _design(settings,update,key,label,reset,individual=false){
+    const panel=foText("details","","appearance"),summary=foText("summary",this._tr(label));
+    panel.open=this._appearanceOpen?.[key]??!individual;
+    panel.addEventListener("toggle",()=>{if(panel.isConnected)(this._appearanceOpen??={})[key]=panel.open;});
+    panel.append(summary);
+    const fields=foText("div","","appearance-fields"),d=foDesign(settings);
+    if(individual)fields.append(foText("p",this._tr("Changes here override the family appearance for this child."),"message"));
+    const fontChoices=[["theme",this._tr("Home Assistant theme")],...Object.entries(FO_FONT_FILES).map(([id,[name]])=>[id,name])];
+    fields.append(
+      this._label("Font",this._select(fontChoices,d.bodyFont,v=>update({font_family:v}))),
+      this._label("Heading font",this._select([["body",this._tr("Same as body text")],...fontChoices],d.headingFont,v=>update({heading_font_family:v})))
+    );
+    const preview=foText("div","","font-preview"),head=foText("strong",this._tr("Today's tasks")),body=foText("span",this._tr("Make the bed")+" · Æ Ø Å");
+    preview.style.fontFamily=foFontStack(d.bodyFont,"inherit");
+    head.style.fontFamily=d.headingFont==="body"?"inherit":foFontStack(d.headingFont,"inherit");
+    preview.append(head,body);fields.append(preview);
+    const percent=x=>Math.round(x)+"%",px=x=>x+" px";
+    const range=(label,v,min,max,step,format,change)=>fields.append(this._range(label,v,min,max,step,format,change));
+    range("Text size",Math.round(d.fontScale*100),70,150,5,percent,v=>update({font_scale:v/100}));
+    range("Background opacity",d.opacity,0,100,5,percent,v=>update({background_opacity:v}));
+    fields.append(this._label("Text shadow",this._select([["auto",this._tr("Auto (transparent cards)")],["true",this._tr("On")],["false",this._tr("Off")]],String(d.shadowMode),v=>update({text_shadow:v==="auto"?"auto":v==="true"}))));
+    range("Shadow strength",d.strength,0,100,5,percent,v=>update({shadow_strength:v}));
+    range("Avatar size",Math.round(d.avatarScale*100),60,140,5,percent,v=>update({avatar_scale:v/100}));
+    range("Icon size",Math.round(d.iconScale*100),60,140,5,percent,v=>update({icon_scale:v/100}));
+    range("Background blur",d.blur,0,20,1,px,v=>update({background_blur:v}));
+    range("Corner radius",d.radius,-1,40,1,v=>v<0?this._tr("Home Assistant theme"):px(v),v=>update({corner_radius:v}));
+    range("Task spacing",d.spacing,0,24,1,px,v=>update({task_spacing:v}));
+    const toggles=foText("div","","toggles");
+    for(const [key,label,value] of [["show_card_border","Card border",d.border],["show_card_shadow","Card shadow",d.cardShadow],["animations","Animations",d.animations]]){
+      const input=document.createElement("input");input.type="checkbox";input.checked=value;
+      input.addEventListener("change",()=>update({[key]:input.checked}));
+      const toggle=foText("label","","toggle");toggle.append(input,foText("span",this._tr(label)));toggles.append(toggle);
+    }
+    fields.append(toggles,foButton(this._tr(individual?"Use family defaults":"Reset appearance"),reset));
+    panel.append(fields);return panel;
   }
   _child(settings,index){
     const box=foText("fieldset","","child"),legend=foText("legend",this._tr("Child")+(this._family()?" "+(index+1):""));
@@ -866,7 +1007,10 @@ class FamilieopgaverCardEditor extends HTMLElement {
       input.addEventListener("change",()=>update({[key]:input.checked}));
       const label=foText("label","","toggle");label.append(input,foText("span",this._tr(labels[i])));toggles.append(label);
     });
-    box.append(toggles,this._font(foFontScale({font_scale:settings.font_scale??this._config.font_scale}),font_scale=>update({font_scale})));
+    box.append(toggles);
+    const family=this._family(),effective=family?{...this._config,...settings}:settings,
+      reset=()=>update(Object.fromEntries(FO_DESIGN_KEYS.map(key=>[key,undefined])));
+    box.append(this._design(effective,update,"child-"+index,family?"Individual appearance":"Appearance",reset,family));
     if(this._family()){
       const actions=foText("div","","editor-actions"),move=direction=>{
         const rows=this._rows(),target=index+direction;
@@ -900,12 +1044,18 @@ class FamilieopgaverCardEditor extends HTMLElement {
       button:disabled{opacity:.45;cursor:default}
       .editor-actions{display:flex;flex-wrap:wrap;gap:6px}
       .message{color:var(--secondary-text-color);margin:0}
+      details.appearance{border:1px solid var(--divider-color);border-radius:8px;padding:12px;min-width:0}
+      .appearance summary{font-weight:600;cursor:pointer}
+      .appearance-fields{display:grid;gap:12px;padding-top:12px}
+      .font-preview{display:grid;gap:4px;padding:12px;border-radius:8px;background:var(--secondary-background-color);font-size:16px}
+      .font-preview strong{font-size:22px}
     `);
     const editor=foText("div","","editor");
     if(this._memberLoading)editor.append(foText("p",this._tr("Loading children…"),"message"));
     if(this._memberError){const msg=foText("div","","editor-actions");msg.append(foText("span",this._tr("Unable to load children. Enter a name, or retry.")),foButton(this._tr("Retry"),()=>this._loadMembers(true)));editor.append(msg);}
     if(this._family()){
-      editor.append(this._font(foFontScale(this._config),font_scale=>this._emit({...this._config,font_scale}),"Default text size"));
+      editor.append(this._design(this._config,patch=>this._emit({...this._config,...patch}),"family","Default appearance",
+        ()=>this._emit({...this._config,...Object.fromEntries(FO_DESIGN_KEYS.map(key=>[key,undefined]))})));
       const rows=this._rows();
       if(!rows.length)editor.append(foText("p",this._tr("No children selected"),"message"));
       rows.forEach((settings,index)=>editor.append(this._child(settings,index)));
@@ -939,3 +1089,4 @@ for(const card of [
   if(index===-1)window.customCards.push(card);
   else window.customCards[index]=card;
 }
+

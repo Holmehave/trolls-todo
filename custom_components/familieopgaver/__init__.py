@@ -94,7 +94,17 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             CARD_BASE_URL,
             str(Path(__file__).with_name("kitchen-card.js")),
             False,
-        )
+        ),
+        *[
+            StaticPathConfig(
+                f"/familieopgaver/fonts/{filename}",
+                str(Path(__file__).with_name("fonts") / filename),
+                False,
+            )
+            for filename in (
+                "BubblegumSans-Regular.ttf", "Chewy-Regular.ttf", "LilitaOne-Regular.ttf"
+            )
+        ],
     ])
     try:
         await async_register_dashboard_resource(hass)
@@ -297,3 +307,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unloaded
+

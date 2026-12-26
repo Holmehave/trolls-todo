@@ -54,4 +54,5 @@ Never commit environment files, credentials, databases, backups or private certi
 
 ## Development status
 
-Version 17.2.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.7.0 supports both languages. Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.
+Version 17.2.0 supports Danish and English, with English as the default for new installations. The PWA includes new installation icons. Home Assistant integration 1.8.0 supports both languages and adds configurable card appearance (opacity, adaptive text shadows, three local playful fonts, sizes, blur, corners, borders, shadows, animations and task spacing). Additional languages are planned. Licensing is pending a review of code and artwork rights; public repository access does not imply an open-source license.
+

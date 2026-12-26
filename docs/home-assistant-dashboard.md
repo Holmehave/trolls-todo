@@ -1,6 +1,6 @@
 # Home Assistant dashboard setup
 
-This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.7.0.
+This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.8.0.
 
 ## 1. Connect the integration
 
@@ -18,7 +18,7 @@ Set a separate strong `HA_CHILD_ACTION_TOKEN` in the app's .env file and recreat
 The integration automatically registers and updates its JavaScript resource in Lovelace storage mode. If you manage resources in YAML, add the following resource to your existing Lovelace resources configuration:
 
 ```yaml
-- url: /familieopgaver/kitchen-card.js?v=1.7.0
+- url: /familieopgaver/kitchen-card.js?v=1.8.0
   type: module
 ```
 
@@ -26,15 +26,15 @@ Update the version query when upgrading a manually managed resource. Do not regi
 
 ### If the visual editor is missing
 
-- Install integration 1.7.0 (not only the Docker app update) and restart Home Assistant.
-- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.7.0`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
+- Install integration 1.8.0 (not only the Docker app update) and restart Home Assistant.
+- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.8.0`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
 - Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page.
 - Edit the existing card using its own edit button rather than the dashboard's raw YAML editor. Both Trolls cards have graphical editors; switch to the visual editor if currently in code mode.
 - If the editor is still unavailable, capture the HA version, integration version and any error displayed by the card editor.
 
 ## 4. Individual child card
 
-Open a dashboard, select **Edit dashboard → Add card → trolls-todo – child**. In the visual editor choose the child, optional calendars, calendar display, visible sections and text size. Save without editing YAML.
+Open a dashboard, select **Edit dashboard → Add card → trolls-todo – child**. In the visual editor choose the child, optional calendars, calendar display, visible sections and appearance. Save without editing YAML.
 
 For a manually configured card, use:
 
@@ -47,7 +47,7 @@ Replace Alex with the child's actual name in trolls-todo. Alternatively use `chi
 
 ## 5. Full-screen family dashboard
 
-Create a dedicated dashboard under Settings → Dashboards. Edit its view and select Panel (one card). Add **trolls-todo – full screen**. Use **Add child** to choose each child and optionally configure individual calendars, display settings and text size. Reorder children with the move buttons. The default text size applies to children without an individual override.
+Create a dedicated dashboard under Settings → Dashboards. Edit its view and select Panel (one card). Add **trolls-todo – full screen**. Use **Add child** to choose each child and optionally configure individual calendars, display settings and appearance. Reorder children with the move buttons. Default appearance applies to all children unless an individual setting overrides it.
 
 Existing name-only YAML remains supported:
 
@@ -110,6 +110,43 @@ children:
 ```
 
 For an individual child card, use the same child settings at the top level, with `type: custom:familieopgaver-child-card`. Select a child by `child_name` or `child_id`; `calendar_mode` defaults to `today`. Optional settings `show_avatar`, `show_coins`, `show_tasks`, `show_rewards` and `show_calendar` default to true; `font_scale` defaults to 1.0 (70–150%).
+
+## Appearance (integration 1.8.0)
+
+Open **Appearance** in the child's visual editor, or **Default appearance** in the family card editor. Each child also has a collapsible **Individual appearance** section; any changed setting overrides the family default for that child. **Use family defaults** removes those overrides without affecting the child, calendar or visibility settings. **Reset appearance** restores the standard appearance.
+
+- Choose **Home Assistant theme**, **Bubblegum Sans**, **Chewy**, or **Lilita One** for body text and independently for headings. Headings can also use the body font. The preview shows the selected fonts. The three playful fonts are delivered by Home Assistant itself, include Danish letters and require no external font service. Their original licenses are in `custom_components/familieopgaver/fonts/`.
+- **Background opacity** (0–100%) affects only the background layer, not avatars, images, text or controls. **Text shadow** defaults to Auto (active when opacity is below 100%); choose On or Off, and adjust the shadow strength. The shadow contrasts with the current theme's primary text color.
+- Adjust text (70–150%), avatar and icon size (60–140%), background blur (0–20 px), corner radius (theme default or 0–40 px), spacing between chores (0–24 px), card border, card shadow and animations. Border and card shadow use the current HA theme when enabled. When animations are disabled, transitions and smooth scrolling stop and celebration feedback remains static. Larger sizes may require more space on small screens.
+- Existing cards retain their previous appearance unless changed. No Docker app upgrade is needed for appearance settings.
+
+Optional YAML example:
+
+```yaml
+type: custom:familieopgaver-family-card
+background_opacity: 30
+text_shadow: auto
+shadow_strength: 75
+font_family: bubblegum
+heading_font_family: chewy
+font_scale: 1.0
+avatar_scale: 1.0
+icon_scale: 1.0
+background_blur: 5
+corner_radius: -1 # Home Assistant theme
+show_card_border: false
+show_card_shadow: true
+animations: true
+task_spacing: 12
+children:
+  - Alex
+  - child_name: Sam
+    font_family: theme
+    heading_font_family: body
+    background_opacity: 75
+```
+
+All settings are optional; `background_opacity` defaults to 100. `text_shadow` accepts `auto`, `true`, or `false`. Use `-1` for the theme's corner radius. For an individual card the same settings are placed at the top level.
 
 ## 7. Wall-mounted touchscreens
 
@@ -180,3 +217,4 @@ data:
 The example UID is illustrative; fetch today's actual UID before updating an item. Use Home Assistant automations to coordinate multiple to-do integrations. Lists are not automatically copied or merged between different providers. An automation that must wait for **parent approval** should use the existing completed/pending sensors rather than native checklist status.
 
 See [Home Assistant to-do list documentation](https://www.home-assistant.io/integrations/todo/) for the standard actions and dashboard.
+

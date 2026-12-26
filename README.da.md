@@ -30,7 +30,7 @@ Standardport er `8097`. Brugerdata opbevares i det navngivne Docker-volume `fami
 
 Tilføj `https://github.com/Holmehave/trolls-todo` som et brugerdefineret integrationsrepository i Markedsplads, og installér **trolls-todo**. Under **Indstillinger → Enheder og tjenester** angives serveradresse og `HA_TOKEN` fra `.env`.
 
-Læseintegrationen viser coins, opgaver og belønninger. Den interaktive køkkenskærm understøtter opgaver og belønninger med særskilte handlingsnøgler. Dansk og engelsk understøttes på dashboardet. Kortene kan redigeres visuelt med valg af børn, kalendere (i dag eller næste begivenhed), tekststørrelse og viste sektioner. De følger det valgte Home Assistant-tema. Fra integration 1.7.0 vises hvert barns dagsopgaver også som en standard `todo.*`-entitet. Brug HA's egne to-do-kort og handlinger til at læse og afkrydse opgaver; forældregodkendelse og mønter håndteres stadig i Trolls. Native afkrydsning kræver app 17.2.0 og børnehandlingsnøglen. Se [dashboardvejledningen](docs/home-assistant-dashboard.md).
+Læseintegrationen viser coins, opgaver og belønninger. Den interaktive køkkenskærm understøtter opgaver og belønninger med særskilte handlingsnøgler. Dansk og engelsk understøttes på dashboardet. Kortene kan redigeres visuelt med valg af børn, kalendere (i dag eller næste begivenhed), tekststørrelse og viste sektioner. Fra integration 1.8.0 kan udseendet også redigeres med opacity, tekstskygge, tre lokale børnevenlige skrifttyper, størrelser, baggrundssløring, hjørner, kortkant, kortskygge, animationer og opgaveafstand. De følger det valgte Home Assistant-tema som standard. Fra integration 1.7.0 vises hvert barns dagsopgaver også som en standard `todo.*`-entitet. Brug HA's egne to-do-kort og handlinger til at læse og afkrydse opgaver; forældregodkendelse og mønter håndteres stadig i Trolls. Native afkrydsning kræver app 17.2.0 og børnehandlingsnøglen. Se [dashboardvejledningen](docs/home-assistant-dashboard.md).
 
 ## API
 
@@ -50,3 +50,4 @@ Læg **aldrig** `.env`, API-nøgler, adgangskoder, databaser, backupfiler eller 
 ## Projektstatus
 
 Appen og Home Assistant-integrationens nye funktioner afprøves fortsat. Oprettelse og redigering af opgaver, belønninger og medlemmer skal ske i selve appen – ikke fra Home Assistant. Licens tilføjes efter kontrol af rettighederne til kode og grafik.
+
