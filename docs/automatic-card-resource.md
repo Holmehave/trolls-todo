@@ -10,7 +10,7 @@ Ved start læser integrationen sit versionsnummer fra `manifest.json` gennem Hom
 /familieopgaver/kitchen-card.js?v=<integrationsversion>
 ```
 
-Derfor skifter ressourceadressen automatisk, når en ny integration er installeret og Home Assistant er genstartet. Browseren indlæser den nye JavaScript-fil ved næste almindelige genindlæsning af siden.
+Derfor skifter ressourceadressen automatisk, når en ny integration er installeret og Home Assistant er genstartet. Browseren indlæser den nye JavaScript-fil ved næste fulde genindlæsning af siden. En allerede åben Home Assistant Companion-webvisning kan beholde de gamle JavaScript-klasser i hukommelsen, selv om ressourcens versionsnummer er ændret.
 
 Eksisterende manuelle ressourcer med en URL, der starter på nøjagtigt `/familieopgaver/kitchen-card.js`, også de tidligere `?v=1401` og `?v=1411`, **opdateres på samme ressource-ID**. Eventuelle ekstra dubletter til samme eksakte fil fjernes; andre ressourcer røres ikke.
 
@@ -18,7 +18,7 @@ Eksisterende manuelle ressourcer med en URL, der starter på nøjagtigt `/famili
 
 1. Installer den nye Familieopgaver-version i Home Assistant **Markedsplads**.
 2. Genstart Home Assistant, hvis installationen kræver det.
-3. Genindlæs køkken-dashboardet normalt.
+3. Genindlæs køkken-dashboardet helt (Ctrl+Shift+R i en desktopbrowser). På telefonen: luk Home Assistant-appen helt i appoversigten, eller stop appen om nødvendigt, og åbn den igen.
 
 **Du skal ikke længere ændre JavaScript-ressourceadressen manuelt.**
 

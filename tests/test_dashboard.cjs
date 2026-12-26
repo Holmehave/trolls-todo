@@ -268,3 +268,104 @@ test("visual appearance controls emit family defaults and per-child overrides; r
   assert.equal(config.background_opacity,0);
   assert.deepEqual(clone(config.calendar_entities),["calendar.school"]);
 });
+
+test("action troll buttons use independent, validated colors and transparent defaults",()=>{
+  const {helpers:h}=setup();
+  const defaults=h.foDesign({});
+  assert.equal(defaults.actionOpacity,0);
+  assert.equal(defaults.taskActionColor,"");
+  assert.equal(defaults.rewardActionColor,"");
+  assert.equal(defaults.actionShadow,true);
+  assert.equal(defaults.actionScale,1);
+  assert.equal(h.foDesign({icon_scale:.8}).actionScale,.8);
+  const design=h.foDesign({task_action_color:"#ABc123",reward_action_color:"red; background:url(x)",action_background_opacity:200,action_icon_scale:5,action_icon_shadow:false});
+  assert.equal(design.taskActionColor,"#abc123");
+  assert.equal(design.rewardActionColor,"");
+  assert.equal(design.actionOpacity,100);
+  assert.equal(design.actionScale,1.5);
+  assert.equal(design.actionShadow,false);
+});
+
+test("actions remain image-only, accessible and independently styled without replacing rows",async()=>{
+  const {create}=setup();
+  const data={...sample,complete_icon_image:"data:image/png;base64,abc",redeem_icon_image:"data:image/png;base64,def"};
+  const {hass,calls}=hassFor(data);
+  const family=create("familieopgaver-family-card");
+  const config={children:["Alex",{child_id:2,task_action_color:"#ff0000",action_icon_shadow:false}],
+    task_action_color:"#00ff00",reward_action_color:"#ffaa00",action_background_opacity:0,action_icon_scale:1.2};
+  family.setConfig(config);family.hass=hass;await flush();
+  const [a,b]=family._children,task=a._view.taskRows.get("10"),reward=a._view.rewardRows.get("1");
+  const taskButton=task._parts.button,rewardButton=reward._parts.button;
+  assert.match(taskButton.className,/task-action/);
+  assert.match(rewardButton.className,/reward-action/);
+  assert.match(taskButton.className,/action-icon-button/);
+  assert.match(rewardButton.className,/action-icon-button/);
+  assert.equal(taskButton.children.length,1);
+  assert.equal(taskButton.firstChild.tagName,"IMG");
+  assert.equal(taskButton.textContent,"");
+  assert.equal(taskButton.getAttribute("aria-label"),"Completed");
+  assert.equal(rewardButton.getAttribute("aria-label"),"Redeem Reward 1");
+  assert.equal(a.style["--fo-task-action-color"],"#00ff00");
+  assert.equal(a.style["--fo-reward-action-color"],"#ffaa00");
+  assert.equal(a.style["--fo-action-background-opacity"],"0%");
+  assert.equal(a.style["--fo-action-icon-scale"],"1.2");
+  assert.match(a.style["--fo-task-action-shadow"],/#00ff00/);
+  assert.match(a.style["--fo-reward-action-shadow"],/#ffaa00/);
+  assert.equal(b.style["--fo-task-action-color"],"#ff0000");
+  assert.equal(b.style["--fo-task-action-shadow"],"none");
+  const count=calls.length;
+  family.setConfig({...config,action_background_opacity:35,action_icon_shadow:false});
+  assert.strictEqual(a._view.taskRows.get("10"),task);
+  assert.strictEqual(a._view.rewardRows.get("1"),reward);
+  assert.equal(a.style["--fo-action-background-opacity"],"35%");
+  assert.equal(a.style["--fo-reward-action-shadow"],"none");
+  assert.equal(calls.length,count);
+  taskButton.click();await flush();
+  rewardButton.click();await flush();
+  assert.ok(calls.some(x=>x.action==="complete"&&x.child_id===1&&x.task_id===10));
+  assert.ok(calls.some(x=>x.action==="redeem"&&x.child_id===1&&x.reward_id===1));
+});
+
+test("action editor persists two colors, opacity, scale and shadow at both scopes",async()=>{
+  const {registry}=setup(),{hass}=hassFor();
+  const editor=registry.get("familieopgaver-family-card").getConfigElement();
+  let config;editor.addEventListener("config-changed",e=>config=e.detail.config);
+  editor.setConfig({type:"custom:familieopgaver-family-card",children:["Alex"]});editor.hass=hass;await flush();
+  const panel=index=>editor.shadowRoot.querySelectorAll("details")[index];
+  function color(index,which,value){
+    const input=panel(index).querySelectorAll("input").filter(el=>el.type==="color")[which];
+    input.value=value;input.dispatchEvent({type:"change"});
+  }
+  color(0,0,"#123456");color(0,1,"#abcdef");
+  assert.equal(config.task_action_color,"#123456");
+  assert.equal(config.reward_action_color,"#abcdef");
+  const ranges=()=>panel(0).querySelectorAll("input").filter(el=>el.type==="range");
+  let opacity=ranges().at(-2);opacity.value="25";opacity.dispatchEvent({type:"change"});
+  let size=ranges().at(-1);size.value="125";size.dispatchEvent({type:"change"});
+  let shadow=panel(0).querySelectorAll("input").filter(el=>el.type==="checkbox").at(-1);
+  shadow.checked=false;shadow.dispatchEvent({type:"change"});
+  assert.equal(config.action_background_opacity,25);
+  assert.equal(config.action_icon_scale,1.25);
+  assert.equal(config.action_icon_shadow,false);
+  color(1,0,"#789abc");
+  assert.equal(config.children[0].task_action_color,"#789abc");
+  assert.equal(config.task_action_color,"#123456");
+  panel(1).querySelectorAll("button").find(b=>b.textContent==="Use theme color").click();
+  assert.equal(config.children[0].task_action_color,"");
+  panel(1).querySelectorAll("button").find(b=>b.textContent==="Use family defaults").click();
+  assert.equal(config.children[0].task_action_color,undefined);
+  assert.equal(config.children[0].child_name,"Alex");
+  assert.equal(config.task_action_color,"#123456");
+});
+
+test("action buttons retain readable fallback labels and reward gating if no artwork is available",async()=>{
+  const {create}=setup(),data=clone(sample);
+  data.children[0].coins=0;
+  const {hass}=hassFor(data);
+  const card=create("familieopgaver-child-card");card.setConfig({child_id:1});card.hass=hass;await flush();
+  const task=card._view.taskRows.get("10")._parts.button,reward=card._view.rewardRows.get("1")._parts.button;
+  assert.equal(task.textContent,"Completed");
+  assert.equal(reward.textContent,"Redeem");
+  assert.doesNotMatch(task.className,/action-icon-button/);
+  assert.equal(reward.disabled,true);
+});

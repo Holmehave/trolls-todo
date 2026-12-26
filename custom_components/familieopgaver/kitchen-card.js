@@ -86,8 +86,7 @@ h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text
 .reward-track{display:flex;transition:transform 800ms cubic-bezier(.45,0,.25,1)}
 .reward-track .item{flex:0 0 100%;box-sizing:border-box;min-width:0;border:0;gap:8px;flex-wrap:nowrap}
 .reward-track .task-heading{flex:1}
-.reward-track .action-icon-button{width:max(44px,calc(56px * var(--fo-icon-scale,1)));height:max(44px,calc(56px * var(--fo-icon-scale,1)));min-width:44px;min-height:44px;padding:4px}
-.reward-track .action-icon-button img{width:calc(46px * var(--fo-icon-scale,1));height:calc(46px * var(--fo-icon-scale,1));max-width:100%;max-height:100%}
+.reward-track .action-icon-button{width:max(44px,calc(56px * var(--fo-action-icon-scale,1)));height:max(44px,calc(56px * var(--fo-action-icon-scale,1)))}
 .reward-track button:not(.action-icon-button){min-width:0;padding:8px}
 .reward-indicators{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0;min-height:22px;margin-top:3px}
 .reward-dot{display:grid;place-items:center;width:24px;height:28px;min-width:24px;min-height:28px;padding:0;border:0;background:transparent}
@@ -120,24 +119,37 @@ button{
   cursor:pointer;
   transition:opacity .15s ease;
 }
+/* Let the original troll artwork be the entire interactive surface. */
+.task-action{--fo-action-color:var(--fo-task-action-color,var(--fo-accent));--fo-action-shadow:var(--fo-task-action-shadow,none)}
+.reward-action{--fo-action-color:var(--fo-reward-action-color,var(--fo-accent));--fo-action-shadow:var(--fo-reward-action-shadow,none)}
 .action-icon-button{
   min-width:44px;
   min-height:44px;
-  width:max(44px,calc(76px * var(--fo-icon-scale,1)));
-  height:max(44px,calc(76px * var(--fo-icon-scale,1)));
-  padding:8px;
+  width:max(44px,calc(76px * var(--fo-action-icon-scale,1)));
+  height:max(44px,calc(76px * var(--fo-action-icon-scale,1)));
+  box-sizing:border-box;
+  padding:0;
+  border:0;
+  background:transparent;
+  background:color-mix(in srgb,var(--fo-action-color) var(--fo-action-background-opacity,0%),transparent);
   display:grid;
   place-items:center;
   flex-shrink:0;
+  transition:opacity .15s ease,transform .15s ease;
 }
 .action-icon-button img{
   display:block;
-  width:calc(56px * var(--fo-icon-scale,1));
-  height:calc(56px * var(--fo-icon-scale,1));
-  max-width:100%;max-height:100%;
+  width:100%;
+  height:100%;
+  min-width:0;min-height:0;
   object-fit:contain;
+  filter:var(--fo-action-shadow,none);
   pointer-events:none;
 }
+.action-icon-button:focus-visible{outline-color:var(--fo-action-color)}
+.action-icon-button:active:not(:disabled){transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){.action-icon-button:active:not(:disabled){transform:none}}
+:host([data-fo-static]) .action-icon-button:active:not(:disabled){transform:none}
 
 .celebration-overlay{
   position:absolute;inset:0;z-index:20;display:flex;
@@ -242,7 +254,9 @@ const FO_FONT_FILES={
   chewy:["Chewy","Chewy-Regular.ttf"],
   lilita:["Lilita One","LilitaOne-Regular.ttf"]
 };
-const FO_DESIGN_KEYS=["font_scale","font_family","heading_font_family","background_opacity","text_shadow","shadow_strength","avatar_scale","icon_scale","background_blur","corner_radius","show_card_border","show_card_shadow","animations","task_spacing"];
+const FO_DESIGN_KEYS=["font_scale","font_family","heading_font_family","background_opacity","text_shadow","shadow_strength","avatar_scale","icon_scale","background_blur","corner_radius","show_card_border","show_card_shadow","animations","task_spacing","task_action_color","reward_action_color","action_background_opacity","action_icon_scale","action_icon_shadow"];
+// Accept only color-picker hex values; do not inject arbitrary CSS from YAML.
+const foActionColor=value=>typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():"";
 const foFontChoice=(value,heading=false)=>Object.hasOwn(FO_FONT_FILES,value)?value:heading&&value!=="theme"?"body":"theme";
 const foFontLoads=new Set();
 // Use the document font set rather than @font-face inside shadow DOM (which
@@ -269,7 +283,11 @@ const foDesign=config=>{
     avatarScale:foNumber(c.avatar_scale,.6,1.4,1),iconScale:foNumber(c.icon_scale,.6,1.4,1),
     blur:foNumber(c.background_blur,0,20,0),radius:foNumber(c.corner_radius,-1,40,-1),
     border:c.show_card_border!==false,cardShadow:c.show_card_shadow!==false,
-    animations:c.animations!==false,spacing:foNumber(c.task_spacing,0,24,12)
+    animations:c.animations!==false,spacing:foNumber(c.task_spacing,0,24,12),
+    taskActionColor:foActionColor(c.task_action_color),rewardActionColor:foActionColor(c.reward_action_color),
+    actionOpacity:foNumber(c.action_background_opacity,0,100,0),
+    actionScale:foNumber(c.action_icon_scale,.6,1.5,foNumber(c.icon_scale,.6,1.4,1)),
+    actionShadow:c.action_icon_shadow!==false
   };
 };
 const foShadowColor=(card,hass)=>{
@@ -296,7 +314,13 @@ const foApplyDesign=(host,card,config,hass)=>{
     "--fo-radius":d.radius<0?"var(--ha-card-border-radius,20px)":d.radius+"px",
     "--fo-border-width":d.border?"var(--ha-card-border-width,1px)":"0px",
     "--fo-card-shadow":d.cardShadow?"var(--ha-card-box-shadow,none)":"none",
-    "--fo-task-spacing":d.spacing+"px"
+    "--fo-task-spacing":d.spacing+"px",
+    "--fo-task-action-color":d.taskActionColor||"var(--fo-accent)",
+    "--fo-reward-action-color":d.rewardActionColor||"var(--fo-accent)",
+    "--fo-action-background-opacity":d.actionOpacity+"%",
+    "--fo-action-icon-scale":d.actionScale,
+    "--fo-task-action-shadow":d.actionShadow?(d.taskActionColor?`drop-shadow(0 0 4px ${d.taskActionColor})`:"drop-shadow(0 2px 3px #0005)"):"none",
+    "--fo-reward-action-shadow":d.actionShadow?(d.rewardActionColor?`drop-shadow(0 0 4px ${d.rewardActionColor})`:"drop-shadow(0 2px 3px #0005)"):"none"
   };
   for(const [key,value] of Object.entries(vars))if(host._foDesignVars?.[key]!==value)host.style.setProperty(key,String(value));
   host._foDesignVars=vars;
@@ -671,7 +695,7 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
     heading.append(entry,price);
     if(reward)row.append(heading);else{info.append(heading);row.append(info);}
     const button=foButton("",()=>{const c=this._chosen();if(c)this._action(reward?"redeem":"complete",reward?{child_id:c.id,reward_id:row._id}:{child_id:c.id,task_id:row._id});});
-    if(!reward)button.classList.add("task-action");
+    button.classList.add(reward?"reward-action":"task-action");
     row.append(button);
     let comment=null;
     if(!reward){
@@ -858,6 +882,10 @@ const FO_EDITOR_DA={
   "Icon size":"Ikonstørrelse","Background blur":"Baggrundssløring","Corner radius":"Runde hjørner",
   "Card border":"Kortkant","Card shadow":"Kortskygge","Animations":"Animationer","Task spacing":"Afstand mellem opgaver",
   "Make the bed":"Red sengen","Today's tasks":"Dagens opgaver",
+  "Troll action buttons":"Troldeknapper","Task button color":"Opgaveknappens farve","Reward button color":"Belønningsknappens farve",
+  "Button background opacity":"Knappens baggrundsgennemsigtighed","Action troll size":"Troldeknappernes størrelse",
+  "Troll shadow / colored glow":"Skygge / farvet skær omkring trolden","Use theme color":"Brug temafarve",
+  "Colors appear as a glow on transparent buttons when the troll shadow is enabled.":"Farver vises som et skær omkring trolden på gennemsigtige knapper, når skyggen er slået til.",
   "Changes here override the family appearance for this child.":"Ændringer her tilsidesætter familiens udseende for dette barn."
 };
 class FamilieopgaverCardEditor extends HTMLElement {
@@ -929,6 +957,14 @@ class FamilieopgaverCardEditor extends HTMLElement {
     input.addEventListener("change",()=>change(Number(input.value)));
     const row=foText("div","","range");row.append(input,out);return this._label(label,row);
   }
+  _actionColor(label,value,example,change){
+    const input=document.createElement("input");input.type="color";input.value=value||example;
+    input.setAttribute("aria-label",this._tr(label));
+    input.addEventListener("change",()=>change(foActionColor(input.value)));
+    const row=foText("div","","color-picker");
+    row.append(input,foButton(this._tr("Use theme color"),()=>change(""),!value));
+    return this._label(label,row);
+  }
   _design(settings,update,key,label,reset,individual=false){
     const panel=foText("details","","appearance"),summary=foText("summary",this._tr(label));
     panel.open=this._appearanceOpen?.[key]??!individual;
@@ -962,7 +998,18 @@ class FamilieopgaverCardEditor extends HTMLElement {
       input.addEventListener("change",()=>update({[key]:input.checked}));
       const toggle=foText("label","","toggle");toggle.append(input,foText("span",this._tr(label)));toggles.append(toggle);
     }
-    fields.append(toggles,foButton(this._tr(individual?"Use family defaults":"Reset appearance"),reset));
+    fields.append(toggles,foText("strong",this._tr("Troll action buttons")));
+    fields.append(
+      this._actionColor("Task button color",d.taskActionColor,"#4caf50",v=>update({task_action_color:v})),
+      this._actionColor("Reward button color",d.rewardActionColor,"#e8ae42",v=>update({reward_action_color:v}))
+    );
+    range("Button background opacity",d.actionOpacity,0,100,5,percent,v=>update({action_background_opacity:v}));
+    range("Action troll size",Math.round(d.actionScale*100),60,150,5,percent,v=>update({action_icon_scale:v/100}));
+    const shadow=document.createElement("input");shadow.type="checkbox";shadow.checked=d.actionShadow;
+    shadow.addEventListener("change",()=>update({action_icon_shadow:shadow.checked}));
+    const toggle=foText("label","","toggle");toggle.append(shadow,foText("span",this._tr("Troll shadow / colored glow")));
+    fields.append(toggle,foText("p",this._tr("Colors appear as a glow on transparent buttons when the troll shadow is enabled."),"message"),
+      foButton(this._tr(individual?"Use family defaults":"Reset appearance"),reset));
     panel.append(fields);return panel;
   }
   _child(settings,index){
@@ -1034,7 +1081,8 @@ class FamilieopgaverCardEditor extends HTMLElement {
       .field{display:grid;gap:5px;font-size:14px;min-width:0}
       select,input[type=text]{box-sizing:border-box;width:100%;padding:10px;font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:5px}
       .calendar-controls{display:grid;gap:8px}
-      .calendar-choice,.range{display:flex;align-items:center;gap:10px;justify-content:space-between}
+      .calendar-choice,.range,.color-picker{display:flex;align-items:center;gap:10px;justify-content:space-between}
+      .color-picker input[type=color]{height:40px;width:64px;padding:2px;cursor:pointer;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:5px}
       .calendar-choice span{overflow-wrap:anywhere;min-width:0}
       .toggles{display:flex;flex-wrap:wrap;gap:12px}
       .toggle{display:flex;align-items:center;gap:5px;cursor:pointer}
@@ -1079,6 +1127,8 @@ if(!customElements.get("familieopgaver-child-card"))
 if(!customElements.get("familieopgaver-family-card"))
   customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
 
+const FO_CARD_VERSION="1.9.0";
+console.info("Trolls TODO dashboard "+FO_CARD_VERSION);
 const FO_CARD_DOCS="https://github.com/Holmehave/trolls-todo/blob/main/docs/home-assistant-dashboard.md";
 window.customCards=window.customCards||[];
 for(const card of [
