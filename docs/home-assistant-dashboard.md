@@ -1,6 +1,6 @@
 # Home Assistant dashboard setup
 
-This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.9.0.
+This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.9.1.
 
 ## 1. Connect the integration
 
@@ -18,7 +18,7 @@ Set a separate strong `HA_CHILD_ACTION_TOKEN` in the app's .env file and recreat
 The integration automatically registers and updates its JavaScript resource in Lovelace storage mode. If you manage resources in YAML, add the following resource to your existing Lovelace resources configuration:
 
 ```yaml
-- url: /familieopgaver/kitchen-card.js?v=1.9.0
+- url: /familieopgaver/kitchen-card.js?v=1.9.1
   type: module
 ```
 
@@ -26,9 +26,9 @@ Update the version query when upgrading a manually managed resource. Do not regi
 
 ### If the visual editor is missing
 
-- Install integration 1.9.0 (not only the Docker app update) and restart Home Assistant.
-- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.9.0`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
-- Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page. On Android/iOS, fully close the Home Assistant Companion app (remove it from recent apps; force stop if necessary) and open it again. The card logs its version in the browser developer console (e.g. `Trolls TODO dashboard 1.9.0`).
+- Install integration 1.9.1 (not only the Docker app update) and restart Home Assistant.
+- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.9.1`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
+- Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page. On Android/iOS, fully close the Home Assistant Companion app (remove it from recent apps; force stop if necessary) and open it again. The card logs its version in the browser developer console (e.g. `Trolls TODO dashboard 1.9.1`).
 - Edit the existing card using its own edit button rather than the dashboard's raw YAML editor. Both Trolls cards have graphical editors; switch to the visual editor if currently in code mode.
 - If the editor is still unavailable, capture the HA version, integration version and any error displayed by the card editor.
 
@@ -111,20 +111,21 @@ children:
 
 For an individual child card, use the same child settings at the top level, with `type: custom:familieopgaver-child-card`. Select a child by `child_name` or `child_id`; `calendar_mode` defaults to `today`. Optional settings `show_avatar`, `show_coins`, `show_tasks`, `show_rewards` and `show_calendar` default to true; `font_scale` defaults to 1.0 (70–150%).
 
-## Appearance (integration 1.9.0)
+## Appearance (integration 1.9.1)
 
 Open **Appearance** in the child's visual editor, or **Default appearance** in the family card editor. Each child also has a collapsible **Individual appearance** section; any changed setting overrides the family default for that child. **Use family defaults** removes those overrides without affecting the child, calendar or visibility settings. **Reset appearance** restores the standard appearance.
 
 - Choose **Home Assistant theme**, **Bubblegum Sans**, **Chewy**, or **Lilita One** for body text and independently for headings. Headings can also use the body font. The preview shows the selected fonts. The three playful fonts are delivered by Home Assistant itself, include Danish letters and require no external font service. Their original licenses are in `custom_components/familieopgaver/fonts/`.
-- **Background opacity** (0–100%) affects only the background layer, not avatars, images, text or controls. **Text shadow** defaults to Auto (active when opacity is below 100%); choose On or Off, and adjust the shadow strength. The shadow contrasts with the current theme's primary text color.
+- **Card background color** defaults to the active Home Assistant theme. Select any custom color to override it, or use the theme color to reset. **Background opacity** (0–100%) affects only Trolls' own background layer, not avatars, images, text or controls. The HA card itself is made transparent so that the theme cannot cover the opacity layer. **Text shadow** defaults to Auto (active when opacity is below 100%); choose On or Off, and adjust the shadow strength. The shadow contrasts with the current theme's primary text color.
 - Adjust text (70–150%), avatar and icon size (60–140%), background blur (0–20 px), corner radius (theme default or 0–40 px), spacing between chores (0–24 px), card border, card shadow and animations. Border and card shadow use the current HA theme when enabled. When animations are disabled, transitions and smooth scrolling stop and celebration feedback remains static. Larger sizes may require more space on small screens.
-- **Troll action buttons:** task completion and reward requests use the full-size transparent troll artwork, without a border or text when the artwork is available. Set each button's color independently using a native color picker, choose button background opacity (0–100%, default 0%), action troll size (60–150%, defaults to the regular icon scale), and toggle the shadow/colored glow (on by default). A custom color produces a colored glow on transparent buttons when the shadow is enabled; raising the opacity fills the button behind the artwork. Use theme color clears the custom color. The trolls themselves are never recolored. Button labels remain accessible and fall back to text if the artwork is missing.
+- **Troll action buttons:** task completion and reward requests use the full-size transparent troll artwork, without a border or text when the artwork is available. Set each button's color independently using a native color picker, choose button background opacity (0–100%, default 0%), action troll size (60–150%, defaults to the regular icon scale), and toggle the optional depth shadow (on by default). A custom color always produces a visible colored glow, even with no background or depth shadow. Raising the opacity fills a separate background layer behind the artwork. Trolls explicitly resets the action buttons' own theme styling, so their background settings do not depend on HA's button styles or CSS color-mix support. Use theme color clears the custom color. The trolls themselves are never recolored. Button labels remain accessible and fall back to text if the artwork is missing.
 - Existing cards retain their previous appearance settings; image action buttons now have transparent backgrounds by default. No Docker app upgrade is needed for appearance settings. Parent approval and affordability checks are unchanged.
 
 Optional YAML example:
 
 ```yaml
 type: custom:familieopgaver-family-card
+card_background_color: "#26313c"
 background_opacity: 30
 text_shadow: auto
 shadow_strength: 75
@@ -152,7 +153,7 @@ children:
     background_opacity: 75
 ```
 
-All settings are optional; `background_opacity` defaults to 100. `text_shadow` accepts `auto`, `true`, or `false`. Use `-1` for the theme's corner radius. For an individual card the same settings are placed at the top level.
+All settings are optional; `card_background_color` defaults to the theme (empty string), and `background_opacity` defaults to 100. Opacity 0 means fully transparent, opacity 100 means fully opaque. `text_shadow` accepts `auto`, `true`, or `false`. Use `-1` for the theme's corner radius. For an individual card the same settings are placed at the top level.
 
 ## 7. Wall-mounted touchscreens
 

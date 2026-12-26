@@ -15,7 +15,10 @@ function setup(){
   class Element{
     constructor(tag=""){
       this.tagName=tag.toUpperCase();this.children=[];this.parentNode=null;this.attributes={};this._text="";
-      this.className="";this.style={setProperty:(name,value)=>this.style[name]=String(value)};
+      this.className="";
+      const priorities={};
+      this.style={setProperty:(name,value,priority="")=>{this.style[name]=String(value);priorities[name]=priority;},
+        getPropertyValue:name=>this.style[name]||"",getPropertyPriority:name=>priorities[name]||""};
       this.events={};this.hidden=false;this.scrollTop=0;this.clientHeight=100;this.scrollHeight=200;this.isConnected=true;
       this.classList={add:(k)=>this.classList.toggle(k,true),toggle:(k,on)=>{
         const classes=new Set(this.className.split(/\s+/).filter(Boolean));if(on??!classes.has(k))classes.add(k);else classes.delete(k);this.className=[...classes].join(" ");
@@ -300,25 +303,36 @@ test("actions remain image-only, accessible and independently styled without rep
   assert.match(rewardButton.className,/reward-action/);
   assert.match(taskButton.className,/action-icon-button/);
   assert.match(rewardButton.className,/action-icon-button/);
-  assert.equal(taskButton.children.length,1);
-  assert.equal(taskButton.firstChild.tagName,"IMG");
+  assert.equal(taskButton.children.length,2,"only artwork and non-interactive backdrop");
+  const art=taskButton.querySelector("img.fo-action-art"),backdrop=taskButton.querySelector(".fo-action-backdrop");
+  assert.ok(art);assert.ok(backdrop);
+  assert.equal(backdrop.getAttribute("aria-hidden"),"true");
+  assert.equal(backdrop.style.getPropertyValue("background"),"var(--fo-task-action-color)");
+  assert.equal(backdrop.style.getPropertyValue("opacity"),"var(--fo-action-background-opacity)");
+  assert.equal(backdrop.style.getPropertyPriority("background"),"important");
+  assert.equal(taskButton.style.getPropertyValue("background"),"transparent");
+  for(const key of ["background","border","box-shadow","padding","appearance"])assert.equal(taskButton.style.getPropertyPriority(key),"important");
+  assert.equal(art.style.getPropertyValue("filter"),"var(--fo-task-action-shadow)");
+  assert.equal(art.style.getPropertyPriority("filter"),"important");
   assert.equal(taskButton.textContent,"");
   assert.equal(taskButton.getAttribute("aria-label"),"Completed");
   assert.equal(rewardButton.getAttribute("aria-label"),"Redeem Reward 1");
   assert.equal(a.style["--fo-task-action-color"],"#00ff00");
   assert.equal(a.style["--fo-reward-action-color"],"#ffaa00");
-  assert.equal(a.style["--fo-action-background-opacity"],"0%");
+  assert.equal(a.style["--fo-action-background-opacity"],"0");
   assert.equal(a.style["--fo-action-icon-scale"],"1.2");
   assert.match(a.style["--fo-task-action-shadow"],/#00ff00/);
   assert.match(a.style["--fo-reward-action-shadow"],/#ffaa00/);
   assert.equal(b.style["--fo-task-action-color"],"#ff0000");
-  assert.equal(b.style["--fo-task-action-shadow"],"none");
+  assert.match(b.style["--fo-task-action-shadow"],/#ff0000/);assert.doesNotMatch(b.style["--fo-task-action-shadow"],/#0005/);
   const count=calls.length;
   family.setConfig({...config,action_background_opacity:35,action_icon_shadow:false});
   assert.strictEqual(a._view.taskRows.get("10"),task);
   assert.strictEqual(a._view.rewardRows.get("1"),reward);
-  assert.equal(a.style["--fo-action-background-opacity"],"35%");
-  assert.equal(a.style["--fo-reward-action-shadow"],"none");
+  assert.equal(a.style["--fo-action-background-opacity"],"0.35");
+  assert.match(a.style["--fo-reward-action-shadow"],/#ffaa00/);
+  assert.doesNotMatch(a.style["--fo-reward-action-shadow"],/#0005/);
+  assert.strictEqual(taskButton.querySelector(".fo-action-backdrop"),backdrop);
   assert.equal(calls.length,count);
   taskButton.click();await flush();
   rewardButton.click();await flush();
@@ -333,7 +347,7 @@ test("action editor persists two colors, opacity, scale and shadow at both scope
   editor.setConfig({type:"custom:familieopgaver-family-card",children:["Alex"]});editor.hass=hass;await flush();
   const panel=index=>editor.shadowRoot.querySelectorAll("details")[index];
   function color(index,which,value){
-    const input=panel(index).querySelectorAll("input").filter(el=>el.type==="color")[which];
+    const input=panel(index).querySelectorAll("input").filter(el=>el.type==="color"&&["Task button color","Reward button color"].includes(el.getAttribute("aria-label")))[which];
     input.value=value;input.dispatchEvent({type:"change"});
   }
   color(0,0,"#123456");color(0,1,"#abcdef");
@@ -367,5 +381,61 @@ test("action buttons retain readable fallback labels and reward gating if no art
   assert.equal(task.textContent,"Completed");
   assert.equal(reward.textContent,"Redeem");
   assert.doesNotMatch(task.className,/action-icon-button/);
+  assert.ok(task.querySelector(".fo-action-backdrop"));
+  assert.equal(task.style.getPropertyValue("background"),"transparent");
+  card.setConfig({child_id:1,task_action_color:"#ff0000",action_background_opacity:0,action_icon_shadow:false});
+  assert.equal(card.style["--fo-task-action-label"],"#ff0000");
+  assert.equal(card.style["--fo-action-background-opacity"],"0");
+  assert.equal(task.textContent,"Completed");
   assert.equal(reward.disabled,true);
+});
+
+test("card background uses an independent theme-overriding backdrop with separate opacity",async()=>{
+  const {create,helpers:h}=setup(),{hass,calls}=hassFor();
+  assert.equal(h.foDesign({}).cardBackgroundColor,"");
+  assert.equal(h.foDesign({card_background_color:"url(x)"}).cardBackgroundColor,"");
+  const family=create("familieopgaver-family-card");
+  const config={children:["Alex",{child_id:2,card_background_color:"#ABCDEF",background_opacity:75}],
+    card_background_color:"#112233",background_opacity:0};
+  family.setConfig(config);family.hass=hass;await flush();
+  const [a,b]=family._children,card=a._view.card,layer=card.querySelector(".fo-card-backdrop"),row=a._view.taskRows.get("10"),count=calls.length;
+  assert.ok(layer);assert.equal(layer.getAttribute("aria-hidden"),"true");
+  assert.equal(card.style.getPropertyValue("background"),"transparent");
+  assert.equal(card.style.getPropertyPriority("background"),"important");
+  assert.equal(card.style.getPropertyValue("--ha-card-background"),"transparent");
+  assert.equal(card.style.getPropertyPriority("--ha-card-background"),"important");
+  assert.equal(layer.style.getPropertyValue("background"),"var(--fo-card-surface)");
+  assert.equal(layer.style.getPropertyValue("opacity"),"var(--fo-background-opacity)");
+  assert.equal(layer.style.getPropertyPriority("opacity"),"important");
+  assert.equal(a.style["--fo-card-surface"],"#112233");
+  assert.equal(a.style["--fo-background-opacity"],"0");
+  assert.equal(a.style.getPropertyPriority("--fo-card-surface"),"important");
+  assert.equal(b.style["--fo-card-surface"],"#abcdef");
+  assert.equal(b.style["--fo-background-opacity"],"0.75");
+  assert.equal(card.style.opacity,undefined);
+  family.setConfig({...config,card_background_color:"",background_opacity:45});
+  assert.strictEqual(a._view.card,card);assert.strictEqual(card.querySelector(".fo-card-backdrop"),layer);
+  assert.strictEqual(a._view.taskRows.get("10"),row);
+  assert.equal(a.style["--fo-card-surface"],"var(--fo-surface)");
+  assert.equal(a.style["--fo-background-opacity"],"0.45");
+  assert.equal(b.style["--fo-card-surface"],"#abcdef");
+  assert.equal(calls.length,count);
+});
+
+test("card color picker and explicit theme reset work separately from action colors",async()=>{
+  const {registry}=setup(),{hass}=hassFor();
+  const editor=registry.get("familieopgaver-child-card").getConfigElement();
+  let config;editor.addEventListener("config-changed",e=>config=e.detail.config);
+  editor.setConfig({type:"custom:familieopgaver-child-card",child_name:"Alex",task_action_color:"#ff0000"});
+  editor.hass=hass;await flush();
+  const input=()=>editor.shadowRoot.querySelectorAll("input").find(x=>x.type==="color"&&x.getAttribute("aria-label")==="Card background color");
+  const buttons=()=>input().parentNode.querySelectorAll("button");
+  buttons().find(x=>x.textContent==="Use selected color").click();
+  assert.equal(config.card_background_color,"#26313c");
+  assert.equal(config.task_action_color,"#ff0000");
+  const picker=input();picker.value="#113366";picker.dispatchEvent({type:"change"});
+  assert.equal(config.card_background_color,"#113366");
+  buttons().find(x=>x.textContent==="Use theme color").click();
+  assert.equal(config.card_background_color,"");
+  assert.equal(config.task_action_color,"#ff0000");
 });

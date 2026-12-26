@@ -39,9 +39,9 @@ ha-card{
   backdrop-filter:var(--fo-backdrop,none);
   text-shadow:var(--fo-text-shadow,none);
 }
-/* Only the background layer is faded; avatars, text and controls stay opaque.
-   Works with both plain colors and gradient backgrounds from HA themes. */
-ha-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--fo-surface);opacity:var(--fo-background-opacity,1)}
+/* The dedicated backdrop element is styled directly, not by HA's ha-card
+   background or pseudo-elements. The content is never made translucent. */
+ha-card::before,ha-card::after{content:none!important;background:none!important}
 h2,h3{font-family:var(--fo-heading-font,inherit)}
 h2{font-size:calc(clamp(22.4px,1.6vw,30.4px) * var(--fo-text-scale,1));font-weight:750;margin:0;line-height:1.13}
 h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text-scale,1));font-weight:700}
@@ -84,7 +84,7 @@ h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text
 .reward-carousel{min-width:0}
 .reward-window{min-width:0;touch-action:pan-y;overflow:hidden}
 .reward-track{display:flex;transition:transform 800ms cubic-bezier(.45,0,.25,1)}
-.reward-track .item{flex:0 0 100%;box-sizing:border-box;min-width:0;border:0;gap:8px;flex-wrap:nowrap}
+.reward-track .item{flex:0 0 100%;box-sizing:border-box;min-width:0;border:0;gap:8px;flex-wrap:nowrap;padding-inline-end:7px}
 .reward-track .task-heading{flex:1}
 .reward-track .action-icon-button{width:max(44px,calc(56px * var(--fo-action-icon-scale,1)));height:max(44px,calc(56px * var(--fo-action-icon-scale,1)))}
 .reward-track button:not(.action-icon-button){min-width:0;padding:8px}
@@ -99,7 +99,7 @@ h3{margin:20px 0 10px;font-size:calc(clamp(16.8px,1.12vw,21.6px) * var(--fo-text
 .coins{font-weight:750;font-size:calc(clamp(20px,1.36vw,25.6px) * var(--fo-text-scale,1));white-space:nowrap;color:var(--fo-accent)}
 .item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--fo-line)}
 .item:last-child{border-bottom:0}
-.task-item{padding-block:var(--fo-task-spacing,12px)}
+.task-item{padding-block:var(--fo-task-spacing,12px);padding-inline-end:7px}
 .entry-title{display:flex;align-items:center;gap:12px;min-width:0}
 .entry-art{width:calc(clamp(63px,4.5vw,81px) * var(--fo-icon-scale,1));height:calc(clamp(63px,4.5vw,81px) * var(--fo-icon-scale,1));object-fit:contain;flex-shrink:0;background:transparent}
 .entry-title .name{min-width:0;overflow-wrap:anywhere}
@@ -119,9 +119,9 @@ button{
   cursor:pointer;
   transition:opacity .15s ease;
 }
-/* Let the original troll artwork be the entire interactive surface. */
-.task-action{--fo-action-color:var(--fo-task-action-color,var(--fo-accent));--fo-action-shadow:var(--fo-task-action-shadow,none)}
-.reward-action{--fo-action-color:var(--fo-reward-action-color,var(--fo-accent));--fo-action-shadow:var(--fo-reward-action-shadow,none)}
+/* Let the original troll artwork be the entire interactive surface.
+   The button and its independent background layer are painted directly below. */
+.task-action::before,.task-action::after,.reward-action::before,.reward-action::after{content:none!important;background:none!important}
 .action-icon-button{
   min-width:44px;
   min-height:44px;
@@ -131,7 +131,6 @@ button{
   padding:0;
   border:0;
   background:transparent;
-  background:color-mix(in srgb,var(--fo-action-color) var(--fo-action-background-opacity,0%),transparent);
   display:grid;
   place-items:center;
   flex-shrink:0;
@@ -143,10 +142,10 @@ button{
   height:100%;
   min-width:0;min-height:0;
   object-fit:contain;
-  filter:var(--fo-action-shadow,none);
   pointer-events:none;
 }
-.action-icon-button:focus-visible{outline-color:var(--fo-action-color)}
+.task-action:focus-visible{outline-color:var(--fo-task-action-color,var(--fo-accent))}
+.reward-action:focus-visible{outline-color:var(--fo-reward-action-color,var(--fo-accent))}
 .action-icon-button:active:not(:disabled){transform:scale(.92)}
 @media(prefers-reduced-motion:reduce){.action-icon-button:active:not(:disabled){transform:none}}
 :host([data-fo-static]) .action-icon-button:active:not(:disabled){transform:none}
@@ -155,7 +154,7 @@ button{
   position:absolute;inset:0;z-index:20;display:flex;
   align-items:center;justify-content:center;flex-direction:column;gap:7px;
   pointer-events:none;overflow:hidden;border-radius:inherit;
-  background:color-mix(in srgb,var(--fo-surface),transparent 25%);
+  background:color-mix(in srgb,var(--fo-card-surface,var(--fo-surface)),transparent 25%);
   animation:fo-celebrate-fade 2.8s ease-out both;
 }
 .celebration-overlay img{max-width:min(80%,230px);max-height:42%;object-fit:contain;filter:drop-shadow(0 5px 8px #0003);animation:fo-celebrate-pop .6s cubic-bezier(.2,1.4,.4,1) both}
@@ -254,9 +253,48 @@ const FO_FONT_FILES={
   chewy:["Chewy","Chewy-Regular.ttf"],
   lilita:["Lilita One","LilitaOne-Regular.ttf"]
 };
-const FO_DESIGN_KEYS=["font_scale","font_family","heading_font_family","background_opacity","text_shadow","shadow_strength","avatar_scale","icon_scale","background_blur","corner_radius","show_card_border","show_card_shadow","animations","task_spacing","task_action_color","reward_action_color","action_background_opacity","action_icon_scale","action_icon_shadow"];
+const FO_DESIGN_KEYS=["font_scale","font_family","heading_font_family","background_opacity","text_shadow","shadow_strength","avatar_scale","icon_scale","background_blur","corner_radius","show_card_border","show_card_shadow","animations","task_spacing","task_action_color","reward_action_color","action_background_opacity","action_icon_scale","action_icon_shadow","card_background_color"];
 // Accept only color-picker hex values; do not inject arbitrary CSS from YAML.
 const foActionColor=value=>typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():"";
+// Only Trolls-owned nodes are reset; the rest of the HA theme is untouched.
+const foImportant=(el,styles)=>{
+  for(const [key,value] of Object.entries(styles)){
+    const str=String(value);
+    if(el.style.getPropertyValue?.(key)!==str||el.style.getPropertyPriority?.(key)!=="important")
+      el.style.setProperty(key,str,"important");
+  }
+};
+const foOwnBackground=(parent,cls,color,opacity)=>{
+  let layer=parent.querySelector("."+cls);
+  if(!layer){
+    layer=foText("span","",cls);
+    layer.setAttribute("aria-hidden","true");parent.prepend(layer);
+  }
+  foImportant(parent,{background:"transparent","background-image":"none",position:"relative",isolation:"isolate"});
+  foImportant(layer,{position:"absolute",inset:"0",display:"block","z-index":"-1","pointer-events":"none",
+    "border-radius":"inherit",background:color,opacity});
+  return layer;
+};
+const foActionGlow=(color,shadow)=>{
+  const filters=[];
+  // Color coding is independent of the optional neutral depth shadow.
+  if(color)filters.push(`drop-shadow(0 0 2px ${color})`,`drop-shadow(0 0 5px ${color})`);
+  if(shadow)filters.push("drop-shadow(0 2px 3px #0005)");
+  return filters.join(" ")||"none";
+};
+const foActionLabel=(color,opacity)=>{
+  if(!color)return "var(--primary-text-color)";
+  if(opacity<40)return color;
+  const [r,g,b]=color.slice(1).match(/../g).map(x=>parseInt(x,16));
+  return .299*r+.587*g+.114*b>145?"#161616":"#fff";
+};
+const foPaintAction=(button,reward,icon)=>{
+  const kind=reward?"reward":"task";
+  foOwnBackground(button,"fo-action-backdrop",`var(--fo-${kind}-action-color)`,"var(--fo-action-background-opacity)");
+  foImportant(button,{appearance:"none","-webkit-appearance":"none",border:"0","box-shadow":"none",
+    overflow:"visible",color:`var(--fo-${kind}-action-label)`,padding:icon?"0":"8px"});
+  if(icon)foImportant(icon,{filter:`var(--fo-${kind}-action-shadow)`,background:"transparent",width:"100%",height:"100%","object-fit":"contain"});
+};
 const foFontChoice=(value,heading=false)=>Object.hasOwn(FO_FONT_FILES,value)?value:heading&&value!=="theme"?"body":"theme";
 const foFontLoads=new Set();
 // Use the document font set rather than @font-face inside shadow DOM (which
@@ -277,7 +315,7 @@ const foDesign=config=>{
   const c=config||{},opacity=foNumber(c.background_opacity,0,100,100),
     shadowMode=[true,false,"auto"].includes(c.text_shadow)?c.text_shadow:"auto";
   return {
-    opacity,shadowMode,shadow:shadowMode===true||(shadowMode==="auto"&&opacity<100),
+    opacity,cardBackgroundColor:foActionColor(c.card_background_color),shadowMode,shadow:shadowMode===true||(shadowMode==="auto"&&opacity<100),
     strength:foNumber(c.shadow_strength,0,100,75),fontScale:foFontScale(c),
     bodyFont:foFontChoice(c.font_family),headingFont:foFontChoice(c.heading_font_family,true),
     avatarScale:foNumber(c.avatar_scale,.6,1.4,1),iconScale:foNumber(c.icon_scale,.6,1.4,1),
@@ -308,6 +346,7 @@ const foApplyDesign=(host,card,config,hass)=>{
   const vars={
     "--fo-text-scale":d.fontScale,"--fo-body-font":body,"--fo-heading-font":heading,
     "--fo-background-opacity":d.opacity/100,
+    "--fo-card-surface":d.cardBackgroundColor||"var(--fo-surface)",
     "--fo-text-shadow":d.shadow&&a?`0 1px 2px rgba(${rgb},${a}), 0 0 6px rgba(${rgb},${a*.75})`:"none",
     "--fo-avatar-scale":d.avatarScale,"--fo-icon-scale":d.iconScale,
     "--fo-backdrop":d.blur?`blur(${d.blur}px)`:"none",
@@ -317,13 +356,19 @@ const foApplyDesign=(host,card,config,hass)=>{
     "--fo-task-spacing":d.spacing+"px",
     "--fo-task-action-color":d.taskActionColor||"var(--fo-accent)",
     "--fo-reward-action-color":d.rewardActionColor||"var(--fo-accent)",
-    "--fo-action-background-opacity":d.actionOpacity+"%",
+    "--fo-action-background-opacity":d.actionOpacity/100,
     "--fo-action-icon-scale":d.actionScale,
-    "--fo-task-action-shadow":d.actionShadow?(d.taskActionColor?`drop-shadow(0 0 4px ${d.taskActionColor})`:"drop-shadow(0 2px 3px #0005)"):"none",
-    "--fo-reward-action-shadow":d.actionShadow?(d.rewardActionColor?`drop-shadow(0 0 4px ${d.rewardActionColor})`:"drop-shadow(0 2px 3px #0005)"):"none"
+    "--fo-task-action-shadow":foActionGlow(d.taskActionColor,d.actionShadow),
+    "--fo-reward-action-shadow":foActionGlow(d.rewardActionColor,d.actionShadow),
+    "--fo-task-action-label":foActionLabel(d.taskActionColor,d.actionOpacity),
+    "--fo-reward-action-label":foActionLabel(d.rewardActionColor,d.actionOpacity)
   };
-  for(const [key,value] of Object.entries(vars))if(host._foDesignVars?.[key]!==value)host.style.setProperty(key,String(value));
-  host._foDesignVars=vars;
+  foImportant(host,vars);
+  // ha-card can paint its own background through its internal shadow DOM.
+  // Keep the theme-derived source color on the child-card host, but make
+  // ha-card itself transparent so only our backdrop determines opacity.
+  foOwnBackground(card,"fo-card-backdrop","var(--fo-card-surface)","var(--fo-background-opacity)");
+  foImportant(card,{"--ha-card-background":"transparent"});
   if(d.animations)host.removeAttribute("data-fo-static");else host.setAttribute("data-fo-static","");
 };
 const foCalendarIds=config=>[...new Set((Array.isArray(config?.calendar_entities)?config.calendar_entities:[])
@@ -720,9 +765,10 @@ class FamilieopgaverChildCard extends FamilieopgaverBaseCard {
     const label=foTr(this._data,reward?"Indløs":"Udført")+(reward?" "+item.title:"");
     const image=reward?m.redeem:m.complete;
     const icon=foImage(button,"fo-action-art",image,"data:image/png;base64,");
-    if(icon){for(const node of [...button.childNodes])if(node!==icon)node.remove();foAttr(icon,"aria-hidden","true");}
+    if(icon){for(const node of [...button.childNodes])if(node!==icon&&node.className!=="fo-action-backdrop")node.remove();foAttr(icon,"aria-hidden","true");}
     else foSetText(button,foTr(this._data,reward?"Indløs":"Udført"));
     button.classList.toggle("action-icon-button",Boolean(icon));
+    foPaintAction(button,reward,icon);
     foAttr(button,"aria-label",label);foAttr(button,"title",label);
     button.disabled=Boolean(m.busy||(reward&&(m.child.coins<item.cost||item.requested)));
     button.style.display=reward||item.visible_now?"":"none";
@@ -876,16 +922,17 @@ const FO_EDITOR_DA={
   "No children selected":"Ingen børn valgt","Child not configured":"Barn ikke valgt",
   "Appearance":"Udseende","Default appearance":"Fælles udseende","Individual appearance":"Individuelt udseende",
   "Use family defaults":"Brug familiens standarder","Reset appearance":"Nulstil udseende",
-  "Background opacity":"Baggrundens opacity","Text shadow":"Tekstskygge","Shadow strength":"Skyggestyrke",
+  "Background opacity":"Baggrundens opacity","Card background color":"Kortets baggrundsfarve","Use selected color":"Brug den valgte farve","Text shadow":"Tekstskygge","Shadow strength":"Skyggestyrke",
   "Auto (transparent cards)":"Auto (gennemsigtige kort)","On":"Til","Off":"Fra","Home Assistant theme":"Home Assistant-tema",
   "Font":"Skrifttype","Heading font":"Overskriftsskrift","Same as body text":"Som brødteksten","Avatar size":"Avatarstørrelse",
   "Icon size":"Ikonstørrelse","Background blur":"Baggrundssløring","Corner radius":"Runde hjørner",
   "Card border":"Kortkant","Card shadow":"Kortskygge","Animations":"Animationer","Task spacing":"Afstand mellem opgaver",
   "Make the bed":"Red sengen","Today's tasks":"Dagens opgaver",
   "Troll action buttons":"Troldeknapper","Task button color":"Opgaveknappens farve","Reward button color":"Belønningsknappens farve",
-  "Button background opacity":"Knappens baggrundsgennemsigtighed","Action troll size":"Troldeknappernes størrelse",
-  "Troll shadow / colored glow":"Skygge / farvet skær omkring trolden","Use theme color":"Brug temafarve",
-  "Colors appear as a glow on transparent buttons when the troll shadow is enabled.":"Farver vises som et skær omkring trolden på gennemsigtige knapper, når skyggen er slået til.",
+  "Button background opacity":"Knappens baggrundsopacitet","Action troll size":"Troldeknappernes størrelse",
+  "Troll depth shadow":"Troldens dybdeskygge","Use theme color":"Brug temafarve",
+  "0% is fully transparent; 100% is fully opaque. Custom colors override the theme.":"0 % er helt gennemsigtig; 100 % er helt dækkende. Valgte farver tilsidesætter temaet.",
+  "A selected color always appears as a glow around the troll, even with no background or depth shadow.":"En valgt farve vises altid som et skær omkring trolden, selv uden baggrund eller dybdeskygge.",
   "Changes here override the family appearance for this child.":"Ændringer her tilsidesætter familiens udseende for dette barn."
 };
 class FamilieopgaverCardEditor extends HTMLElement {
@@ -962,7 +1009,9 @@ class FamilieopgaverCardEditor extends HTMLElement {
     input.setAttribute("aria-label",this._tr(label));
     input.addEventListener("change",()=>change(foActionColor(input.value)));
     const row=foText("div","","color-picker");
-    row.append(input,foButton(this._tr("Use theme color"),()=>change(""),!value));
+    row.append(input);
+    if(!value)row.append(foButton(this._tr("Use selected color"),()=>change(foActionColor(input.value))));
+    else row.append(foButton(this._tr("Use theme color"),()=>change("")));
     return this._label(label,row);
   }
   _design(settings,update,key,label,reset,individual=false){
@@ -984,7 +1033,9 @@ class FamilieopgaverCardEditor extends HTMLElement {
     const percent=x=>Math.round(x)+"%",px=x=>x+" px";
     const range=(label,v,min,max,step,format,change)=>fields.append(this._range(label,v,min,max,step,format,change));
     range("Text size",Math.round(d.fontScale*100),70,150,5,percent,v=>update({font_scale:v/100}));
+    fields.append(this._actionColor("Card background color",d.cardBackgroundColor,"#26313c",v=>update({card_background_color:v})));
     range("Background opacity",d.opacity,0,100,5,percent,v=>update({background_opacity:v}));
+    fields.append(foText("p",this._tr("0% is fully transparent; 100% is fully opaque. Custom colors override the theme."),"message"));
     fields.append(this._label("Text shadow",this._select([["auto",this._tr("Auto (transparent cards)")],["true",this._tr("On")],["false",this._tr("Off")]],String(d.shadowMode),v=>update({text_shadow:v==="auto"?"auto":v==="true"}))));
     range("Shadow strength",d.strength,0,100,5,percent,v=>update({shadow_strength:v}));
     range("Avatar size",Math.round(d.avatarScale*100),60,140,5,percent,v=>update({avatar_scale:v/100}));
@@ -1007,8 +1058,8 @@ class FamilieopgaverCardEditor extends HTMLElement {
     range("Action troll size",Math.round(d.actionScale*100),60,150,5,percent,v=>update({action_icon_scale:v/100}));
     const shadow=document.createElement("input");shadow.type="checkbox";shadow.checked=d.actionShadow;
     shadow.addEventListener("change",()=>update({action_icon_shadow:shadow.checked}));
-    const toggle=foText("label","","toggle");toggle.append(shadow,foText("span",this._tr("Troll shadow / colored glow")));
-    fields.append(toggle,foText("p",this._tr("Colors appear as a glow on transparent buttons when the troll shadow is enabled."),"message"),
+    const toggle=foText("label","","toggle");toggle.append(shadow,foText("span",this._tr("Troll depth shadow")));
+    fields.append(toggle,foText("p",this._tr("A selected color always appears as a glow around the troll, even with no background or depth shadow."),"message"),
       foButton(this._tr(individual?"Use family defaults":"Reset appearance"),reset));
     panel.append(fields);return panel;
   }
@@ -1127,7 +1178,7 @@ if(!customElements.get("familieopgaver-child-card"))
 if(!customElements.get("familieopgaver-family-card"))
   customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
 
-const FO_CARD_VERSION="1.9.0";
+const FO_CARD_VERSION="1.9.1";
 console.info("Trolls TODO dashboard "+FO_CARD_VERSION);
 const FO_CARD_DOCS="https://github.com/Holmehave/trolls-todo/blob/main/docs/home-assistant-dashboard.md";
 window.customCards=window.customCards||[];
