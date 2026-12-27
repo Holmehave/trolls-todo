@@ -1,6 +1,6 @@
 # Home Assistant dashboard setup
 
-This guide applies to trolls-todo 17.2.0 and Home Assistant integration 1.9.1.
+This guide applies to trolls-todo 17.2.4 and Home Assistant integration 1.9.2.
 
 ## 1. Connect the integration
 
@@ -18,7 +18,7 @@ Set a separate strong `HA_CHILD_ACTION_TOKEN` in the app's .env file and recreat
 The integration automatically registers and updates its JavaScript resource in Lovelace storage mode. If you manage resources in YAML, add the following resource to your existing Lovelace resources configuration:
 
 ```yaml
-- url: /familieopgaver/kitchen-card.js?v=1.9.1
+- url: /familieopgaver/kitchen-card.js?v=1.9.2
   type: module
 ```
 
@@ -26,9 +26,9 @@ Update the version query when upgrading a manually managed resource. Do not regi
 
 ### If the visual editor is missing
 
-- Install integration 1.9.1 (not only the Docker app update) and restart Home Assistant.
-- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.9.1`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
-- Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page. On Android/iOS, fully close the Home Assistant Companion app (remove it from recent apps; force stop if necessary) and open it again. The card logs its version in the browser developer console (e.g. `Trolls TODO dashboard 1.9.1`).
+- Install integration 1.9.2 (not only the Docker app update) and restart Home Assistant.
+- Verify under **Settings → Dashboards → Resources** that the module URL is `/familieopgaver/kitchen-card.js?v=1.9.2`. YAML-managed resources must be updated manually. Avoid loading multiple copies of the script.
+- Open the dashboard as an administrator, outside kiosk mode, and reload the browser completely (`Ctrl+Shift+R` on desktop). Custom elements from an older script cannot be replaced within the already open page. On Android/iOS, fully close the Home Assistant Companion app (remove it from recent apps; force stop if necessary) and open it again. The card logs its version in the browser developer console (e.g. `Trolls TODO dashboard 1.9.2`).
 - Edit the existing card using its own edit button rather than the dashboard's raw YAML editor. Both Trolls cards have graphical editors; switch to the visual editor if currently in code mode.
 - If the editor is still unavailable, capture the HA version, integration version and any error displayed by the card editor.
 
@@ -85,7 +85,7 @@ Do not replace an existing dashboard configuration unless you intend to remove i
 Select one or more existing `calendar.*` entities in the visual editor for each child. No new calendar integration is required. The two display modes are:
 
 - **Today** (`today`): all events overlapping the current Home Assistant local day, sorted by start time, including all-day events.
-- **Next event** (`next`): the earliest upcoming event across the selected calendars, with date and time. The card uses the next-event information reported by Home Assistant regardless of date; if an event is currently in progress or the provider exposes no next event, it searches the next 365 days via the calendar API.
+- **Next event** (`next`): the earliest active, recently ended or upcoming event across the selected calendars, with date and time. It stays visible throughout the event and for one hour after its end (for example 10:00–12:00 remains visible until 13:00). The card then moves to the next event automatically. It queries the previous hour even if Home Assistant already reports a later event, and uses the next-event hint regardless of date. Without a future hint it searches up to 365 days via the calendar API. All-day events use their local-calendar end time.
 
 The calendar section is hidden if no calendar is selected or **Show calendar** is disabled. Read access is governed by the signed-in Home Assistant account. Calendar titles and times are displayed only in Home Assistant and never sent to the trolls-todo app. An unavailable calendar does not stop chores or rewards from working.
 

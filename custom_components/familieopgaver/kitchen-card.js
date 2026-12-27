@@ -432,9 +432,10 @@ const foStateEvent=(state,tz)=>{
     start:a.all_day?String(a.start_time).slice(0,10):a.start_time,
     end:a.all_day?String(a.end_time).slice(0,10):a.end_time},tz);
 };
+const FO_NEXT_EVENT_GRACE=60*60*1000;
 const foSelectCalendarEvents=(events,mode,now,tz)=>{
   const day=foDateKey(now,tz),start=foTimestamp(day,tz),end=foTimestamp(foAddDays(day,1),tz);
-  const visible=events.filter(e=>mode==="next"?e.start>=now:e.start<end&&e.end>start)
+  const visible=events.filter(e=>mode==="next"?e.end+FO_NEXT_EVENT_GRACE>now:e.start<end&&e.end>start)
     .sort((a,b)=>a.start-b.start||a.end-b.end||a.title.localeCompare(b.title));
   return mode==="next"?visible.slice(0,1):visible;
 };
@@ -470,14 +471,23 @@ const foGetCalendar=(hass,id,mode,tz,now)=>{
   const promise=(async()=>{
     if(!state||["unavailable","unknown"].includes(state.state))throw new Error("Calendar unavailable");
     if(mode==="today")return query(foTimestamp(day,tz),foTimestamp(foAddDays(day,1),tz));
-    // HA exposes the next event without a date-window restriction. If an event
-    // is in progress or the provider exposes no next event, search its events.
+    // HA may advance its state to the next event as soon as the current
+    // event ends. Query the preceding hour even when the state has a
+    // future event, so the grace period also survives a page reload.
     const hint=foStateEvent(state,tz);
-    if(hint&&hint.start>=now)return [hint];
-    let start=now;
+    const recentStart=now-FO_NEXT_EVENT_GRACE;
+    const eligible=events=>events.filter(e=>e.end+FO_NEXT_EVENT_GRACE>now);
+    if(hint&&hint.start>now){
+      const recent=eligible(await query(recentStart,now+1)).filter(e=>e.start<=now);
+      return [...recent,hint];
+    }
+    // When HA reports an active event or no next-event hint, fetch upcoming
+    // events as well. Keep candidates for local time-based switching.
+    let start=recentStart;
     for(const days of [30,365]){
       const end=foTimestamp(foAddDays(day,days),tz);
-      const events=foSelectCalendarEvents(await query(start,end),"next",now,tz);
+      const events=eligible(await query(start,end));
+      if(hint&&hint.end+FO_NEXT_EVENT_GRACE>now&&!events.some(e=>e.start===hint.start&&e.end===hint.end&&e.title===hint.title))events.push(hint);
       if(events.length)return events;
       start=end;
     }
@@ -1178,7 +1188,7 @@ if(!customElements.get("familieopgaver-child-card"))
 if(!customElements.get("familieopgaver-family-card"))
   customElements.define("familieopgaver-family-card",FamilieopgaverFamilyCard);
 
-const FO_CARD_VERSION="1.9.1";
+const FO_CARD_VERSION="1.9.2";
 console.info("Trolls TODO dashboard "+FO_CARD_VERSION);
 const FO_CARD_DOCS="https://github.com/Holmehave/trolls-todo/blob/main/docs/home-assistant-dashboard.md";
 window.customCards=window.customCards||[];

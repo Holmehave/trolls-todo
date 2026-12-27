@@ -36,6 +36,13 @@ class PwaIconTests(unittest.TestCase):
             self.assert_png(filename, size, 2 if purpose == "maskable" else 6)
         self.assertEqual(actual, expected)
 
+    def test_home_assistant_brand_matches_pwa_artwork(self):
+        brand = app.PWA_DIR.parent / "custom_components" / "familieopgaver" / "brand"
+        for filename, size in (("icon.png", 256), ("icon@2x.png", 512)):
+            data = (brand / filename).read_bytes()
+            self.assertEqual(struct.unpack(">IIBB", data[16:26]), (size, size, 8, 6))
+            self.assertEqual(data, (app.PWA_DIR / f"icon-{size}.png").read_bytes())
+
     def test_apple_touch_icon_is_registered(self):
         filename, kind = app.PWA_ASSETS["/pwa/icon-180.png"]
         self.assertEqual(kind, "image/png")

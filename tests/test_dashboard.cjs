@@ -6,11 +6,12 @@ const vm=require("node:vm");
 const {test}=require("node:test");
 const source=fs.readFileSync("custom_components/familieopgaver/kitchen-card.js","utf8");
 const now=Date.parse("2026-03-29T10:00:00Z");
-class FakeDate extends Date {
-  constructor(...args){super(...(args.length?args:[now]));}
-  static now(){return now;}
-}
 function setup(){
+  let currentTime=now;
+  class TestDate extends Date {
+    constructor(...args){super(...(args.length?args:[currentTime]));}
+    static now(){return currentTime;}
+  }
   const registry=new Map();
   class Element{
     constructor(tag=""){
@@ -57,7 +58,7 @@ function setup(){
     querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
   }
   const context=vm.createContext({
-    HTMLElement:Element,Date:FakeDate,Intl,URLSearchParams,console,
+    HTMLElement:Element,Date:TestDate,Intl,URLSearchParams,console,
     customElements:{get:name=>registry.get(name),define:(name,cls)=>registry.set(name,cls)},
     document:{createElement:tag=>registry.has(tag)?Object.assign(new (registry.get(tag))(),{tagName:tag.toUpperCase()}):new Element(tag)},
     window:{},CustomEvent:class{constructor(type,options){this.type=type;Object.assign(this,options);}},
@@ -66,7 +67,7 @@ function setup(){
     crypto:{randomUUID:()=>"test-id"}
   });
   vm.runInContext(source+`\nthis.helpers={foTimestamp,foDateKey,foNormalizeCalendarEvent,foSelectCalendarEvents,foGetCalendar,foChildConfigs,foFontScale,foCalendarLabel,foDesign,foShadowColor};`,context);
-  return {context,helpers:context.helpers,create:tag=>context.document.createElement(tag),registry};
+  return {context,helpers:context.helpers,create:tag=>context.document.createElement(tag),registry,setTime:value=>{currentTime=value;}};
 }
 const clone=x=>JSON.parse(JSON.stringify(x));
 const state=(summary,start,end,all_day=false)=>({state:"off",attributes:{friendly_name:summary,message:summary,start_time:start,end_time:end,all_day}});
@@ -80,7 +81,7 @@ const sample={
   rewards:[{id:1,title:"Reward 1",cost:2,active:true,eligible_child_ids:[1]},{id:2,title:"Reward 2",cost:3,active:true,eligible_child_ids:[1]}],
   redemptions:{items:[]}
 };
-function hassFor(data=sample){
+function hassFor(data=sample,includeAllDay=true){
   const calls=[];
   const hass={language:"en",config:{time_zone:"Europe/Copenhagen"},
     states:{"calendar.school":state("School","2026-03-29 12:30:00","2026-03-29 13:30:00"),
@@ -89,9 +90,14 @@ function hassFor(data=sample){
     connection:{sendMessagePromise:async msg=>{calls.push(msg);return clone(data);}},
     callApi:async(method,path)=>{
       calls.push({method,path});
-      return path.includes("school")?[event("School","2026-03-29T12:30:00+02:00","2026-03-29T13:30:00+02:00"),
-        {summary:"All day",start:{date:"2026-03-29"},end:{date:"2026-03-30"}}]:
-        [event("Football","2026-03-29T15:00:00+02:00","2026-03-29T16:00:00+02:00")];
+      const items=path.includes("school")?[event("School","2026-03-29T12:30:00+02:00","2026-03-29T13:30:00+02:00"),
+        ...(includeAllDay?[{summary:"All day",start:{date:"2026-03-29"},end:{date:"2026-03-30"}}]:[])]:
+        path.includes("sport")?[event("Football","2026-03-29T15:00:00+02:00","2026-03-29T16:00:00+02:00")]:[];
+      const params=new URLSearchParams(path.split("?")[1]);
+      return items.filter(e=>{
+        const toTime=v=>Date.parse(v.dateTime||v.date+"T00:00:00"+(v.date==="2026-03-29"?"+01:00":"+02:00"));
+        return toTime(e.start)<Date.parse(params.get("end"))&&toTime(e.end)>Date.parse(params.get("start"));
+      });
     }};
   return {hass,calls};
 }
@@ -109,15 +115,71 @@ test("today includes all-day and overlapping events on a 23-hour DST day",()=>{
     event("Overnight","2026-03-28T22:00:00+01:00","2026-03-29T01:00:00+01:00")
   ].map(e=>h.foNormalizeCalendarEvent(e,tz));
   assert.deepEqual(clone(h.foSelectCalendarEvents(items,"today",now,tz).map(x=>x.title)),["Overnight","All day","Late"]);
-  assert.deepEqual(clone(h.foSelectCalendarEvents(items,"next",now,tz).map(x=>x.title)),["Late"]);
+  assert.deepEqual(clone(h.foSelectCalendarEvents(items,"next",now,tz).map(x=>x.title)),["All day"]);
 });
-test("next event uses HA's distant next event and searches past an active event",async()=>{
-  const {helpers:h}=setup(),{hass,calls}=hassFor(),tz=hass.config.time_zone;
+test("next event uses HA's distant next event while checking the previous hour",async()=>{
+  const {helpers:h}=setup(),{hass,calls}=hassFor(sample,false),tz=hass.config.time_zone;
   assert.equal((await h.foGetCalendar(hass,"calendar.far","next",tz,now))[0].title,"Holiday");
-  assert.equal(calls.length,0,"no artificially limited date range for HA's next event");
+  assert.equal(calls.length,1,"query just the recent period before using the distant hint");
+  const params=new URLSearchParams(calls[0].path.split("?")[1]);
+  assert.equal(Date.parse(params.get("start")),now-3600000);
+  assert.equal(Date.parse(params.get("end")),now+1);
   hass.states["calendar.school"]={...state("Current","2026-03-29 10:30:00","2026-03-29 13:00:00"),state:"on"};
-  assert.equal((await h.foGetCalendar(hass,"calendar.school","next",tz,now))[0].title,"School");
-  assert.equal(calls.length,1);
+  const events=await h.foGetCalendar(hass,"calendar.school","next",tz,now);
+  assert.equal(h.foSelectCalendarEvents(events,"next",now,tz)[0].title,"Current");
+  assert.equal(calls.length,2);
+});
+test("next mode keeps events through their end plus exactly one hour",()=>{
+  const {helpers:h}=setup(),tz="Europe/Copenhagen";
+  const items=[event("First","2026-03-29T10:00:00+02:00","2026-03-29T12:00:00+02:00"),
+    event("Second","2026-03-29T12:30:00+02:00","2026-03-29T14:00:00+02:00")].map(e=>h.foNormalizeCalendarEvent(e,tz));
+  const select=stamp=>h.foSelectCalendarEvents(items,"next",Date.parse(stamp),tz)[0]?.title;
+  assert.equal(select("2026-03-29T10:00:00+02:00"),"First");
+  assert.equal(select("2026-03-29T12:00:00+02:00"),"First");
+  assert.equal(select("2026-03-29T12:59:59+02:00"),"First");
+  assert.equal(select("2026-03-29T13:00:00+02:00"),"Second");
+  assert.equal(select("2026-03-29T15:00:00+02:00"),undefined);
+  assert.equal(h.foSelectCalendarEvents(items,"today",Date.parse("2026-03-29T15:30:00+02:00"),tz).length,2);
+});
+test("reload during grace period retrieves the ended event even when HA points to the future",async()=>{
+  const {helpers:h}=setup(),{hass}=hassFor(sample,false),tz=hass.config.time_zone;
+  hass.states["calendar.school"]=state("Next lesson","2026-03-29 15:00:00","2026-03-29 16:00:00");
+  hass.callApi=async(method,path)=>{
+    const params=new URLSearchParams(path.split("?")[1]);
+    assert.equal(Date.parse(params.get("start")),now-3600000);
+    return [event("Just finished","2026-03-29T10:00:00+02:00","2026-03-29T11:30:00+02:00")];
+  };
+  const events=await h.foGetCalendar(hass,"calendar.school","next",tz,now);
+  assert.equal(h.foSelectCalendarEvents(events,"next",now,tz)[0].title,"Just finished");
+  assert.equal(h.foSelectCalendarEvents(events,"next",Date.parse("2026-03-29T12:30:00+02:00"),tz)[0].title,"Next lesson");
+});
+test("the grace period crosses local midnight and DST using actual elapsed time",()=>{
+  const {helpers:h}=setup(),tz="Europe/Copenhagen";
+  const items=[event("Night","2026-10-24T23:15:00+02:00","2026-10-25T00:15:00+02:00"),
+    event("Later","2026-10-25T02:30:00+01:00","2026-10-25T03:30:00+01:00")].map(e=>h.foNormalizeCalendarEvent(e,tz));
+  assert.equal(h.foSelectCalendarEvents(items,"next",Date.parse("2026-10-25T01:14:59+02:00"),tz)[0].title,"Night");
+  assert.equal(h.foSelectCalendarEvents(items,"next",Date.parse("2026-10-25T01:15:00+02:00"),tz)[0].title,"Later");
+  const allDay=h.foNormalizeCalendarEvent({summary:"Whole day",start:{date:"2026-10-24"},end:{date:"2026-10-25"}},tz);
+  assert.equal(h.foSelectCalendarEvents([allDay],"next",Date.parse("2026-10-25T00:59:59+02:00"),tz)[0].title,"Whole day");
+});
+test("child card displays a recently ended event and switches on its clock refresh",async()=>{
+  const {create,setTime}=setup(),{hass}=hassFor(sample,false);
+  hass.states["calendar.school"]=state("Next lesson","2026-03-29 15:00:00","2026-03-29 16:00:00");
+  hass.callApi=async(method,path)=>{
+    const params=new URLSearchParams(path.split("?")[1]);
+    return Date.parse(params.get("start"))<Date.parse("2026-03-29T11:30:00+02:00")?
+      [event("Just finished","2026-03-29T10:00:00+02:00","2026-03-29T11:30:00+02:00")]:[];
+  };
+  const card=create("familieopgaver-child-card");
+  card.setConfig({child_id:1,calendar_entities:["calendar.school"],calendar_mode:"next"});card.hass=hass;
+  await flush();const v=card._view;
+  assert.equal(v.calendarList.firstChild.firstChild.textContent,"Just finished");
+  setTime(Date.parse("2026-03-29T12:29:59+02:00"));
+  await card._refreshCalendar();
+  assert.equal(v.calendarList.firstChild.firstChild.textContent,"Just finished");
+  setTime(Date.parse("2026-03-29T12:30:00+02:00"));
+  await card._refreshCalendar();
+  assert.equal(v.calendarList.firstChild.firstChild.textContent,"Next lesson");
 });
 test("family accepts legacy child names and independent settings, shares calendar reads",async()=>{
   const {create}=setup(),{hass,calls}=hassFor();
@@ -139,7 +201,7 @@ test("family accepts legacy child names and independent settings, shares calenda
   assert.equal(family._children[0]._view.calendar.hidden,true);
 });
 test("calendar updates do not replace avatar, tasks or rewards; preserve scrolling and selected reward",async()=>{
-  const {create}=setup(),{hass,calls}=hassFor();
+  const {create}=setup(),{hass,calls}=hassFor(sample,false);
   const card=create("familieopgaver-child-card");
   card.setConfig({child_id:1,calendar_entities:["calendar.school","calendar.sport"],calendar_mode:"next",font_scale:1.2});
   card.hass=hass;await flush();
